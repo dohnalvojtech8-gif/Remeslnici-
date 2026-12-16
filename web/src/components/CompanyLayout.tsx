@@ -16,6 +16,7 @@ export const SCREEN_ROUTE: Record<string, string> = {
   finance: '/firma/finance',
   statistics: '/firma/statistiky',
   offers: '/firma/nabidky',
+  support: '/firma/podpora',
   settings: '/firma/nastaveni',
 };
 

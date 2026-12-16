@@ -149,7 +149,7 @@ function requireFinance(req: Request) {
 
 // ---------------------------------------------------------------- přehled
 
-async function overview(req: Request, q: Filter) {
+export async function overview(req: Request, q: Filter) {
   const d = await loadData(req, q);
   const total = group(d, { att: () => 'all', mov: () => 'all', exp: () => 'all', inv: () => 'all', pay: () => 'all' }).get('all') ?? acc();
   const byMonth = group(d, { att: (r) => monthKey(r.start), mov: (m) => monthKey(m.date), exp: (e) => monthKey(e.date), inv: (i) => monthKey(i.issueDate), pay: (_i, at) => monthKey(at) });

@@ -9,8 +9,13 @@ const NAV = [
   { to: '/admin/pronajmy', label: 'Pronájmy' },
   { to: '/admin/predplatna', label: 'Předplatná' },
   { to: '/admin/licence', label: 'Licence' },
+  { to: '/admin/podpora', label: 'Live podpora' },
   { to: '/admin/hromadne', label: 'Hromadná komunikace' },
   { to: '/admin/sablony', label: 'E-mailové šablony' },
+  { to: '/admin/nabidky', label: 'Nabídky partnerů' },
+  { to: '/admin/prepinace', label: 'Funkční přepínače' },
+  { to: '/admin/monitoring', label: 'Technický monitoring' },
+  { to: '/admin/zalohy', label: 'Zálohy' },
   { to: '/admin/audit', label: 'Audit' },
   { to: '/admin/nastaveni', label: 'Nastavení' },
 ];

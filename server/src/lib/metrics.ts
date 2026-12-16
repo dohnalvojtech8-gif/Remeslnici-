@@ -23,7 +23,8 @@ function bucket(now = Date.now()) {
 }
 
 export function metricsMiddleware(req: Request, res: Response, next: NextFunction) {
-  if (!req.path.startsWith('/api/')) return next();
+  // SSE streamy běží dlouho – do latence a chybovosti se nezapočítávají.
+  if (!req.path.startsWith('/api/') || req.path.endsWith('/stream')) return next();
   const t0 = process.hrtime.bigint();
   res.on('finish', () => {
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;

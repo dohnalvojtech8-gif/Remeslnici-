@@ -5,7 +5,7 @@ import { useCompany } from '../../lib/company';
 import { date, MODULE_LABEL } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
 
-type Tab = 'company' | 'menu' | 'dashboard' | 'roles';
+type Tab = 'company' | 'menu' | 'dashboard' | 'roles' | 'automations';
 
 export const WIDGET_LABEL: Record<string, string> = {
   projects: 'Stavby', people: 'Lidé v práci', tasks: 'Úkoly', deadlines: 'Termíny staveb', materials: 'Spotřeba materiálu',
@@ -24,11 +24,12 @@ export function CompanySettings() {
   const [tab, setTab] = useState<Tab>('company');
   const items: { id: Tab; label: string }[] = [{ id: 'company', label: 'Firma a vzhled' }, { id: 'menu', label: 'Menu a úvodní obrazovka' }, { id: 'dashboard', label: 'Přehled' }];
   if (can('roles:view')) items.push({ id: 'roles', label: 'Role a oprávnění' });
+  items.push({ id: 'automations', label: 'Automatizace' });
   return (
     <>
       <PageHead eyebrow="Nastavení" title="Nastavení firmy" />
       <Tabs value={tab} onChange={setTab} items={items} />
-      {tab === 'roles' ? <Roles /> : <ConfigEditor tab={tab} />}
+      {tab === 'roles' ? <Roles /> : tab === 'automations' ? <Automations /> : <ConfigEditor tab={tab} />}
       {tab === 'company' && me && (
         <div className="panel" style={{ marginTop: 24 }}>
           <h3 style={{ marginBottom: 12 }}>Předplatné</h3>
@@ -223,5 +224,77 @@ function NewRoleModal({ onClose, onDone }: { onClose: () => void; onDone: (key: 
         }
       }}>Vytvořit</button></div>
     </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- automatizace (Etapa 6)
+
+interface AutoSettings {
+  deadlineWarning: { enabled: boolean; days: number };
+  pendingApprovals: { enabled: boolean; days: number };
+  lowStock: { enabled: boolean };
+  overdueInvoices: { enabled: boolean };
+  missingClockOut: { enabled: boolean; hours: number };
+  weeklySummary: { enabled: boolean };
+}
+const RULE_LABEL: Record<keyof AutoSettings, { title: string; text: string; param?: { key: 'days' | 'hours'; label: string; min: number; max: number } }> = {
+  deadlineWarning: { title: 'Blížící se termín stavby', text: 'Upozorní majitele a stavbyvedoucího, že se blíží termín dokončení nebo je stavba po termínu. Stavba se nikdy neuzavírá automaticky.', param: { key: 'days', label: 'Dní předem', min: 1, max: 60 } },
+  pendingApprovals: { title: 'Dlouho neschválené záznamy', text: 'Připomene schvalovatelům docházku a výdaje, které čekají déle než nastavený počet dní.', param: { key: 'days', label: 'Po kolika dnech', min: 1, max: 30 } },
+  lowStock: { title: 'Nízký stav skladu', text: 'Jednou týdně upozorní na materiál pod nastaveným minimem.' },
+  overdueInvoices: { title: 'Faktury po splatnosti', text: 'Upozorní na vystavené faktury, které nejsou uhrazené do data splatnosti.' },
+  missingClockOut: { title: 'Nezapsaný odchod', text: 'Připomene zaměstnanci směnu, která běží déle než nastavený počet hodin (zapomenutý odchod).', param: { key: 'hours', label: 'Po kolika hodinách', min: 4, max: 48 } },
+  weeklySummary: { title: 'Týdenní souhrn', text: 'V pondělí pošle majiteli souhrn minulého týdne: odpracované hodiny, výdaje a vystavené faktury.' },
+};
+const RUN_LABEL: Record<string, string> = Object.fromEntries(Object.entries(RULE_LABEL).map(([k, v]) => [k, v.title]));
+
+function Automations() {
+  const { can } = useCompany();
+  const toast = useToast();
+  const { data, error, reload, setData } = useApi<{ settings: AutoSettings; recent: { rule: string; detail: string | null; at: string }[] }>('/company/automations');
+  const [busy, setBusy] = useState(false);
+  if (error) return <Alert kind="error">{error}</Alert>;
+  if (!data) return <Loading />;
+  const editable = can('settings:update');
+  const set = <K extends keyof AutoSettings>(k: K, v: Partial<AutoSettings[K]>) => setData({ ...data, settings: { ...data.settings, [k]: { ...data.settings[k], ...v } } });
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.put('/company/automations', data.settings);
+      toast('Automatizace uloženy');
+      await reload();
+    } catch (e) {
+      toast(errorText(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <p className="muted small">Pravidla běží automaticky na serveru. Každé upozornění se odešle jen jednou (žádné opakované spamování) a nic se nemění bez vašeho potvrzení.</p>
+      <div className="rule-list">
+        {(Object.keys(RULE_LABEL) as (keyof AutoSettings)[]).map((k) => {
+          const r = RULE_LABEL[k];
+          const s = data.settings[k] as { enabled: boolean; days?: number; hours?: number };
+          return (
+            <div key={k} className={`rule ${s.enabled ? 'on' : ''}`}>
+              <label className="check rule-toggle"><input type="checkbox" disabled={!editable} checked={s.enabled} onChange={(e) => set(k, { enabled: e.target.checked } as never)} /> <strong>{r.title}</strong></label>
+              <p className="small muted">{r.text}</p>
+              {r.param && (
+                <label className="rule-param small">{r.param.label}
+                  <input type="number" min={r.param.min} max={r.param.max} disabled={!editable || !s.enabled} value={s[r.param.key] ?? r.param.min} onChange={(e) => set(k, { [r.param!.key]: Number(e.target.value) } as never)} />
+                </label>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {editable && <div className="form-actions"><button className="btn" disabled={busy} onClick={() => void save()}>Uložit automatizace</button></div>}
+      <h3 className="sub-h">Poslední spuštění</h3>
+      {data.recent.length ? (
+        <ul className="plain-list">
+          {data.recent.map((r, i) => <li key={i}><span><strong>{RUN_LABEL[r.rule] ?? r.rule}</strong>{r.detail ? <span className="muted small"> · {r.detail}</span> : null}</span><span className="num small muted">{new Date(r.at).toLocaleString('cs-CZ')}</span></li>)}
+        </ul>
+      ) : <p className="muted small">Zatím žádné spuštění.</p>}
+    </>
   );
 }

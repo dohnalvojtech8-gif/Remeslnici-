@@ -2,6 +2,20 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze dle [SemVer](https://semver.org/lang/cs/).
 
+## [0.6.0] – 2026-12-16 · Etapa 6 – Rozšířené funkce
+
+### Přidáno
+- **Firemní přehled (sekce 6.2)**: widgety Stavby, Lidé v práci, Úkoly, Termíny staveb, Ke schválení, Výdaje, Spotřeba materiálu, Tržby a Upozornění. Pořadí, velikost a viditelnost podle nastavení firmy; každý widget se počítá jen s oprávněním uživatele a v rozsahu jeho staveb.
+- **Live podpora**: firma zakládá požadavky (typ, naléhavost), píše zprávy a přikládá soubory. Superadmin má frontu všech firem (filtry, nepřečtené, priorita, přiřazení), odpovědi a interní poznámky, které zákazník nevidí. Nové zprávy se zobrazují živě (Server-Sent Events). Čtení konverzace a příloh se zapisuje do auditu.
+- **Funkční přepínače (3.7)**: u každého modulu globální zapnutí a vypnutí, omezení na tarify, výjimky pro konkrétní firmy a postupné nasazení (stabilní procento firem). Vypnutý modul blokuje i přímé API (`MODULE_DISABLED`).
+- **Technický monitoring (3.11)**: dostupnost API a databáze, chybovost, průměrná odezva a 95. percentil, graf požadavků po minutách, chyby podle firem, zátěž a paměť serveru, neodeslané e-maily, neúspěšná přihlášení, úložiště, offline synchronizace, systémové události a historie výpadků. Limity výstrah lze nastavit; výstraha jde e-mailem nejvýše jednou za hodinu.
+- **Zálohy (QA 13)**: denní šifrovaná záloha celé databáze (AES-256-GCM, uchovává se posledních 14). Ověření skutečnou obnovou do dočasné databáze s porovnáním počtů. Obnova dat jedné firmy s potvrzením ID (jen superadmin), ostatní firmy zůstanou beze změny.
+- **Nabídky partnerů (sekce 14)**: správa v Superadminu (ceny, akce, platnost, lokalita, placená spolupráce). Firmy je vidí jen v dobrovolné záložce „Produkty a nabídky“, s označením „Komerční sdělení“ a filtry kategorie / v okolí / akce. Prokliky se počítají anonymně. Nabídky se nikdy neobjevují na přehledu, ve vyskakovacích oknech ani v upozorněních.
+- **Automatizace**: upozornění na blížící se termín stavby, dlouho neschválené záznamy, nízký stav skladu, faktury po splatnosti, zapomenutý odchod a týdenní souhrn. Pravidla lze zapnout, vypnout a nastavit; každé upozornění proběhne jen jednou (idempotence).
+
+### Změněno
+- Do latence a chybovosti v monitoringu se nezapočítávají dlouhé SSE streamy.
+
 ## [0.5.0] – 2026-12-16 · Etapa 5 – Finance
 
 ### Přidáno

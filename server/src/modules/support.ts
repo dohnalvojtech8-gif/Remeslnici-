@@ -198,7 +198,8 @@ adminSupportRouter.get('/:id', async (req, res) => {
   const tenant = await col.tenants().findOne({ _id: t.tenantId }, { projection: { companyName: 1, email: 1, phone: 1, status: 1 } });
   // Čtení zákaznické konverzace je přístup do dat firmy → auditní záznam.
   await audit(req.actor!, 'support.ticket_viewed', { tenantId: t.tenantId, target: t._id!.toHexString(), ip: req.ip });
-  res.json({ ticket: publicTicket(t, 'admin', tenant?.companyName), tenant, messages: await messagesFor(t, 'admin') });
+  const admins = (await col.admins().find({ active: true }).project<{ _id: ObjectId; name: string }>({ name: 1 }).toArray()).map((a) => ({ id: a._id.toHexString(), name: a.name }));
+  res.json({ ticket: publicTicket(t, 'admin', tenant?.companyName), tenant, admins, messages: await messagesFor(t, 'admin') });
 });
 
 adminSupportRouter.post('/:id/messages', async (req, res) => {

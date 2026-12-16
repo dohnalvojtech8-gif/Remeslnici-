@@ -27,6 +27,11 @@ import { AuditPage } from './pages/admin/Audit';
 import { Settings } from './pages/admin/Settings';
 import { Activation } from './pages/public/Activation';
 import { CompanyLogin, CompanyPasswordReset } from './pages/company/CompanyLogin';
+import { Backups, Flags, Monitoring } from './pages/admin/Platform';
+import { OffersAdmin } from './pages/admin/OffersAdmin';
+import { SupportDesk, SupportTicket } from './pages/admin/SupportDesk';
+import { Offers } from './pages/company/Offers';
+import { Support, SupportDetail } from './pages/company/Support';
 import { CompanyHome } from './pages/company/CompanyHome';
 import { CompanyLayout, RequirePerm } from './components/CompanyLayout';
 import { CompanyProvider } from './lib/company';
@@ -81,6 +86,12 @@ function AdminRoutes() {
           <Route path="licence" element={<Licenses />} />
           <Route path="hromadne" element={<Bulk />} />
           <Route path="sablony" element={<Templates />} />
+          <Route path="podpora" element={<SupportDesk />} />
+          <Route path="podpora/:id" element={<SupportTicket />} />
+          <Route path="nabidky" element={<OffersAdmin />} />
+          <Route path="prepinace" element={<Flags />} />
+          <Route path="monitoring" element={<Monitoring />} />
+          <Route path="zalohy" element={<Backups />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="nastaveni" element={<Settings />} />
         </Route>
@@ -105,6 +116,9 @@ function CompanyRoutes() {
           <Route path="finance" element={<Finance />} />
           <Route path="statistiky" element={<RequirePerm perm="statistics:view"><Statistics /></RequirePerm>} />
           <Route path="nastaveni" element={<RequirePerm perm="settings:view"><CompanySettings /></RequirePerm>} />
+          <Route path="podpora" element={<Support />} />
+          <Route path="podpora/:id" element={<SupportDetail />} />
+          <Route path="nabidky" element={<Offers />} />
           <Route path="*" element={<CompanyHome />} />
         </Route>
       </Routes>

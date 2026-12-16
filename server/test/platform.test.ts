@@ -120,6 +120,22 @@ describe('Etapa 6 – přepínače, monitoring, podpora, nabídky, automatizace,
     expect((await worker.agent.put('/api/v1/company/automations').set(h()).send(s.settings)).status).toBe(403);
   });
 
+  it('firemní přehled: widgety podle oprávnění, zaměstnanec nevidí finance ani cizí data', async () => {
+    const o = await owner.get('/api/v1/company/dashboard');
+    expect(o.status).toBe(200);
+    expect(Object.keys(o.body.widgets).sort()).toEqual(['alerts', 'approvals', 'deadlines', 'expenses', 'materials', 'people', 'projects', 'revenue', 'tasks']);
+    expect(o.body.widgets.deadlines.map((d: { name: string }) => d.name)).toContain('Rychlá stavba');
+    expect(o.body.widgets.revenue.months).toHaveLength(6);
+    const w = await worker.agent.get('/api/v1/company/dashboard');
+    expect(w.body.widgets.revenue).toBeUndefined();
+    expect(w.body.widgets.approvals).toBeUndefined();
+    expect(w.body.widgets.projects?.recent ?? []).toHaveLength(0); // jen přiřazené stavby
+    // Skrytý widget se nepočítá.
+    const cfg = (await owner.get('/api/v1/company/config')).body.config;
+    await owner.put('/api/v1/company/config').set(h()).send({ dashboard: cfg.dashboard.map((x: { id: string }) => (x.id === 'revenue' ? { ...x, hidden: true } : x)) });
+    expect((await owner.get('/api/v1/company/dashboard')).body.widgets.revenue).toBeUndefined();
+  });
+
   it('zálohy: vytvoření, ověření obnovou do dočasné DB a obnova dat jedné firmy (QA 13)', async () => {
     const plain = (await loggedInAdmin('admin')).agent;
     expect((await plain.post('/api/v1/admin/backups').set(h())).status).toBe(403);

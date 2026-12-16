@@ -637,3 +637,85 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
   .inv-item.head { display: none; }
   .inv-item > :first-child { grid-column: 1 / -1; }
 }
+
+/* ================================================================ Etapa 6: přehled, podpora, nabídky, platforma */
+.widget .stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.widget .stats { margin-bottom: var(--space-4); }
+.widget .stats .stat-value { font-size: 26px; }
+.dash-list li { flex-wrap: wrap; justify-content: flex-start; padding: 8px 0; }
+.dash-list li > :first-child { flex: 1 1 160px; min-width: 0; }
+.dash-list li a { color: inherit; text-decoration: none; }
+.dash-list li a:hover strong, .dash-list li a:hover { text-decoration: underline; }
+.dash-list li:last-child { border-bottom: 0; }
+.widget .chart-box svg { max-height: 180px; }
+
+.live-state { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.live-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--grey); }
+.live-state.on { color: var(--green); }
+.live-state.on::before { background: var(--green); box-shadow: 0 0 0 3px rgba(85, 117, 101, .18); }
+.new-pill { margin-left: 8px; border-color: var(--copper); color: var(--copper); font-weight: 700; }
+.unread-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--copper); margin-right: 8px; vertical-align: middle; }
+
+.chat { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-5) 0; }
+.msg { max-width: min(680px, 92%); padding: var(--space-3) var(--space-4); background: var(--white); border: var(--line); align-self: flex-start; }
+.msg.mine { align-self: flex-end; background: #eef2f5; border-color: #cfd8e0; }
+.msg.internal { background: #fbf4e8; border: 1px dashed var(--warn); }
+.msg.system { align-self: center; max-width: 100%; background: transparent; border: 0; padding: 2px; color: var(--muted); font-size: 12px; }
+.msg.system .msg-head strong { font-weight: 500; }
+.msg-head { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; font-size: 13px; }
+.msg-head .num { margin-left: auto; }
+.msg-files { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; }
+.file-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: var(--line); background: var(--white); font-size: 13px; }
+.composer { background: var(--white); border: var(--line); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.composer.internal { background: #fbf4e8; border-color: var(--warn); }
+.composer textarea { width: 100%; resize: vertical; }
+.composer-actions { display: flex; gap: var(--space-3); align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.seg.compact { margin-bottom: 0; }
+.seg.compact button { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+.support-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-5); align-items: start; }
+.support-side h3 { margin: 0 0 var(--space-3); }
+.support-side h3 + .kv { margin-bottom: var(--space-5); }
+.support-side .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--space-3); font-size: 13px; }
+
+.offer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+.offer { background: var(--white); border: var(--line); padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; }
+.offer h3 { margin: 4px 0 0; font-size: 18px; }
+.offer img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--warm); }
+.offer-tag { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: var(--line); padding-bottom: 6px; }
+.offer-price { display: flex; gap: 8px; align-items: baseline; margin-top: auto; padding-top: 6px; font-size: 18px; }
+.offer .btn { align-self: flex-start; }
+
+.rule-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); margin: var(--space-4) 0; }
+.rule { background: var(--white); border: var(--line); border-left: 4px solid var(--grey); padding: var(--space-4); }
+.rule.on { border-left-color: var(--green); }
+.rule .rule-toggle { margin: 0 0 6px; }
+.rule p { margin: 0 0 8px; }
+.rule-param { display: flex; align-items: center; gap: 8px; }
+.rule-param input { width: 90px; }
+
+.check-grid { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.override-list { display: flex; flex-direction: column; gap: 6px; }
+.override { display: flex; gap: 8px; align-items: center; }
+.override .grow { flex: 1; min-width: 0; }
+.check-grid-lg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
+.health { background: var(--white); border: var(--line); border-top: 4px solid var(--green); padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; }
+.health.bad { border-top-color: var(--error); }
+.health-value { font-family: var(--font-display, inherit); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.event-list li { align-items: flex-start; }
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .support-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .widget .stats.three, .widget .stats.two { grid-template-columns: 1fr 1fr; }
+  .msg { max-width: 100%; }
+  .check-grid-lg { grid-template-columns: 1fr 1fr; }
+  .widget .stats .stat-value { font-size: 20px; overflow-wrap: anywhere; }
+  .override { flex-wrap: wrap; }
+}
+.filters:not(.form-row) { display: flex; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
+.filters input[type='search'] { flex: 1 1 240px; min-width: 0; }
+.filters select { flex: 0 1 220px; }
+.filters .check { margin: 0; white-space: nowrap; }
+.composer textarea, .composer textarea::placeholder { font-family: inherit; }

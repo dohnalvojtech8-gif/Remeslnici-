@@ -139,7 +139,7 @@ function OverviewTab() {
 }
 
 /** Sloupcový graf tržby vs. náklady (dvě řady, jedna osa, tooltip; tabulka pod grafem je textová verze). */
-export function MonthChart({ months }: { months: (Fin & { month: string })[] }) {
+export function MonthChart({ months }: { months: { month: string; revenue: number; costs: number; profit: number }[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...months.flatMap((m) => [m.revenue, m.costs]));
   const nice = useMemo(() => {

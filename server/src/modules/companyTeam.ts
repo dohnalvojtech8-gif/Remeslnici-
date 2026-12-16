@@ -225,6 +225,7 @@ export const MENU_ITEMS: { id: string; label: string; perm?: string; module?: st
   { id: 'finance', label: 'Finance', perm: 'finance:view|invoices:view' },
   { id: 'statistics', label: 'Statistiky', perm: 'statistics:view' },
   { id: 'offers', label: 'Produkty a nabídky', module: 'partner_offers' },
+  { id: 'support', label: 'Podpora' },
   { id: 'settings', label: 'Nastavení', perm: 'settings:view' },
 ];
 
