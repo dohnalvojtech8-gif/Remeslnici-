@@ -109,7 +109,7 @@ export function tenantScope(tenantId: string) {
   };
 }
 
-async function ensureIndexes(d: Db) {
+export async function ensureIndexes(d: Db = getDb()) {
   // Migrace: e-mail uživatele je volitelný (zaměstnanec bez účtu) → částečný unikátní index.
   const userIdx = await d.collection('users').indexes().catch(() => []);
   if (userIdx.some((i) => i.name === 'email_1')) await d.collection('users').dropIndex('email_1');
@@ -132,6 +132,8 @@ async function ensureIndexes(d: Db) {
     d.collection('subscriptions').createIndex({ expiresAt: 1 }),
     d.collection('subscriptionHistory').createIndex({ tenantId: 1, seq: 1 }, { unique: true }),
     d.collection('payments').createIndex({ tenantId: 1, dueDate: -1 }),
+    d.collection('payments').createIndex({ variableSymbol: 1 }, { unique: true, partialFilterExpression: { variableSymbol: { $type: 'string' } } }),
+    d.collection('payments').createIndex({ tenantId: 1, periodFrom: 1 }, { unique: true, partialFilterExpression: { kind: 'renewal' } }),
     d.collection('licenses').createIndex({ keyHash: 1 }, { unique: true }),
     d.collection('licenses').createIndex({ tenantId: 1, createdAt: -1 }),
     d.collection('activationEvents').createIndex({ tenantId: 1, at: -1 }),
@@ -156,6 +158,10 @@ async function ensureIndexes(d: Db) {
     d.collection('notifications').createIndex({ tenantId: 1, userId: 1, createdAt: -1 }),
     d.collection('documents').createIndex({ tenantId: 1, projectId: 1 }),
     d.collection('attendance').createIndex({ tenantId: 1, userId: 1, start: -1 }),
+    d.collection('maintenanceWindows').createIndex({ from: 1, to: 1 }),
+    d.collection('deployments').createIndex({ startedAt: -1 }),
+    d.collection('apiKeys').createIndex({ keyHash: 1 }, { unique: true }),
+    d.collection('apiKeys').createIndex({ tenantId: 1, createdAt: -1 }),
     d.collection('workLogs').createIndex({ tenantId: 1, projectId: 1, date: -1 }),
     d.collection('materials').createIndex({ tenantId: 1, name: 1 }),
     d.collection('materialMovements').createIndex({ tenantId: 1, projectId: 1, date: -1 }),

@@ -11,6 +11,7 @@ import { oidParam } from '../lib/projectAccess.js';
 import { parse } from '../lib/validate.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { evaluateFlag, flagsCol, type FeatureFlag } from '../services/featureFlags.js';
+import { appVersion } from '../services/release.js';
 import { MODULES, type ModuleKey } from '../types.js';
 
 /**
@@ -120,7 +121,7 @@ export async function monitoringSnapshot() {
   return {
     status: checks.every((c) => c.ok) ? 'ok' : db.ok ? 'degraded' : 'down',
     checks,
-    server: { uptimeS: Math.round(process.uptime()), startedAt, node: process.version, version: process.env.APP_VERSION ?? '0.1.0', memoryMb: Math.round(mem.rss / 1048576), heapMb: Math.round(mem.heapUsed / 1048576), load: os.loadavg().map((x) => Math.round(x * 100) / 100), cpus: os.cpus().length, totalMemMb: Math.round(os.totalmem() / 1048576), freeMemMb: Math.round(os.freemem() / 1048576) },
+    server: { uptimeS: Math.round(process.uptime()), startedAt, node: process.version, version: appVersion(), memoryMb: Math.round(mem.rss / 1048576), heapMb: Math.round(mem.heapUsed / 1048576), load: os.loadavg().map((x) => Math.round(x * 100) / 100), cpus: os.cpus().length, totalMemMb: Math.round(os.totalmem() / 1048576), freeMemMb: Math.round(os.freemem() / 1048576) },
     db,
     requests: { ...m60, tenants5xx: m60.tenants5xx.map((t) => ({ ...t, name: nm.get(t.tenantId) ?? t.tenantId })) },
     email: { failed24h: emailFailed, total24h: emailTotal },

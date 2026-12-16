@@ -91,6 +91,8 @@ export async function restoreTenant(id: ObjectId, tenantId: string) {
   if (!rec) throw new Error('Záloha nenalezena');
   const data = await readBackup(rec);
   const db = getDb();
+  const current = await db.collection('tenants').findOne({ _id: tenantId } as Document);
+  if (current?.purgedAt) throw new Error('Data této firmy byla smazána po uplynutí retence – obnova ze zálohy není povolena');
   const tenantDoc = (data.tenants ?? []).find((t) => t._id === tenantId);
   if (!tenantDoc) throw new Error('Firma v této záloze neexistuje');
   const restored: Record<string, number> = {};

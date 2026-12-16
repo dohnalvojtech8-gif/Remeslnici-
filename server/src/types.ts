@@ -164,6 +164,8 @@ export interface Tenant {
   suspendedAt?: Date | null;
   terminatedAt?: Date | null;
   retentionUntil?: Date | null;
+  /** Kdy byla po uplynutí retence smazána provozní data firmy. */
+  purgedAt?: Date | null;
   createdBy: string;
 }
 
@@ -234,6 +236,11 @@ export interface Payment {
   method?: string;
   reference?: string;
   note?: string;
+  /** manual = zadaná SUPERADMINem, renewal = automatická obnova předplatného. */
+  kind?: 'manual' | 'renewal';
+  variableSymbol?: string;
+  /** Identifikátor transakce u platební brány. */
+  providerRef?: string;
   createdAt: Date;
   createdBy: string;
 }
@@ -301,6 +308,7 @@ export const TEMPLATE_KEYS = [
   'bulk_message',
   'employee_invitation',
   'notification',
+  'renewal_payment',
 ] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 

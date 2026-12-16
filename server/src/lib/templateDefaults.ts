@@ -21,6 +21,7 @@ export const TEMPLATE_META: Record<TemplateKey, { name: string; variables: strin
   plan_changed: { name: 'Změna tarifu', variables: [...TENANT_VARS, 'previousPlanName'], category: 'service' },
   bulk_message: { name: 'Hromadná zpráva', variables: [...TENANT_VARS, 'message'], category: 'marketing' },
   employee_invitation: { name: 'Pozvánka zaměstnance', variables: ['companyName', 'firstName', 'inviteUrl', 'validHours', 'employeeAppUrl'], category: 'service' },
+  renewal_payment: { name: 'Platba za obnovu předplatného', variables: [...TENANT_VARS, 'amount', 'dueDate', 'periodTo', 'variableSymbol', 'paymentUrl'], category: 'service' },
   notification: { name: 'Upozornění z firemního systému', variables: ['companyName', 'firstName', 'title', 'message', 'linkUrl'], category: 'service' },
 };
 
@@ -90,6 +91,18 @@ Pro prodloužení nás prosím kontaktujte. Data vaší firmy zůstávají zacho
 evidujeme neuhrazenou platbu ve výši **{{amount}}** se splatností {{dueDate}}.
 
 Prosíme o úhradu, aby nedošlo k omezení přístupu.`,
+  },
+  renewal_payment: {
+    subject: 'Obnova předplatného {{companyName}} – platba {{amount}}',
+    body: `Dobrý den, {{contactName}},
+
+předplatné tarifu **{{planName}}** se {{dueDate}} automaticky obnoví do {{periodTo}}.
+
+Částka k úhradě: **{{amount}}**, variabilní symbol **{{variableSymbol}}**, splatnost {{dueDate}}.
+
+Platební údaje i QR platbu najdete v aplikaci: {{paymentUrl}}
+
+Po připsání platby se předplatné prodlouží samo. Automatickou obnovu lze vypnout u správce platformy.`,
   },
   subscription_extended: {
     subject: 'Předplatné {{companyName}} bylo prodlouženo',

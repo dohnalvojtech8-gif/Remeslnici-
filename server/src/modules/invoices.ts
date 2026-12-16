@@ -68,7 +68,7 @@ const zInvoice = z.object({
 });
 
 /** Faktury vidí jen ten, kdo vidí všechny stavby, nebo jen faktury svých staveb. */
-async function invoiceScope(req: Request): Promise<Record<string, unknown>> {
+export async function invoiceScope(req: Request): Promise<Record<string, unknown>> {
   if (seesAllProjects(req)) return {};
   return { projectId: { $in: await assignedProjectIds(req) } };
 }
@@ -117,7 +117,7 @@ async function projectNames(req: Request, ids: (ObjectId | null | undefined)[]) 
   return new Map(ps.map((p) => [p._id.toHexString(), p.name]));
 }
 
-async function loadInvoice(req: Request) {
+export async function loadInvoice(req: Request) {
   const i = await req.scope!.findOne<Invoice>('invoices', { _id: oidParam(req.params.id), ...(await invoiceScope(req)) });
   if (!i) throw notFound('Faktura nenalezena');
   return i;

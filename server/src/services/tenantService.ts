@@ -386,6 +386,14 @@ export async function markPaymentPaid(tenantId: string, paymentId: ObjectId, act
   if (!p) throw notFound('Neuhrazená platba nenalezena');
   await appendHistory(tenantId, 'payment_received', actor, { paymentId: paymentId.toHexString(), amount: p.amount });
   await audit(actor, 'payment.paid', { tenantId, target: paymentId.toHexString(), detail: { amount: p.amount } });
+  // Uhrazená obnovovací platba prodlouží předplatné do konce zaplaceného období.
+  if (p.kind === 'renewal' && p.periodTo) {
+    const sub = await getSub(tenantId);
+    const t = await getTenantOr404(tenantId);
+    if (p.periodTo > sub.expiresAt && t.status !== 'terminated') {
+      await extend(tenantId, { until: p.periodTo }, actor, { notify: true, note: 'Automatická obnova po úhradě' });
+    }
+  }
   return p;
 }
 

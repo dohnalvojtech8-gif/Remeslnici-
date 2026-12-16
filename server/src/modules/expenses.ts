@@ -1,8 +1,8 @@
-import { Router, type Request } from 'express';
+import express, { Router, type Request } from 'express';
 import type { ObjectId } from 'mongodb';
 import { z } from 'zod';
 import { audit } from '../lib/audit.js';
-import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
+import { badRequest, conflict, forbidden, HttpError, notFound } from '../lib/errors.js';
 import { notify } from '../lib/notify.js';
 import { can, requirePerm } from '../lib/permissions.js';
 import { canSeeRecord, dayEnd, dayStart, getAccessibleProject, oidParam, recordScope, userName } from '../lib/projectAccess.js';
@@ -10,6 +10,7 @@ import { parse, zDate } from '../lib/validate.js';
 import type { Expense, ExpenseStatus, Project, Role, StoredFile, TenantUser } from '../types.js';
 import { csv } from './attendance.js';
 import { registerFileAccess } from './files.js';
+import { extractReceipt, RECEIPT_TYPES, receiptAiAvailable } from '../lib/receiptAi.js';
 
 /**
  * Výdaje a účtenky. Stavy: Nový → Čeká na schválení → Schválený / Zamítnutý /
@@ -219,4 +220,28 @@ registerFileAccess('expense', async (req, id, action, { file }) => {
   if (!own) throw forbidden('PERMISSION', 'Účtenky spravuje autor výdaje');
   if (!['new', 'returned', 'pending'].includes(e.status)) throw forbidden('LOCKED', 'Ke zpracovanému výdaji nelze měnit účtenky');
   if (action === 'delete' && file && !(file as StoredFile).uploadedBy.equals(req.user!._id)) throw forbidden('PERMISSION', 'Účtenku může smazat jen autor');
+});
+
+// ---------------------------------------------------------------- vytěžení účtenky (návrh pro formulář)
+
+expensesRouter.get('/receipts/extract', (_req, res) => {
+  res.json({ available: receiptAiAvailable() });
+});
+
+/** Tělo požadavku = fotka nebo PDF účtenky. Nic se neukládá, vrací se jen návrh hodnot. */
+expensesRouter.post('/receipts/extract', requirePerm('expenses:create'), express.raw({ type: () => true, limit: '10mb' }), async (req, res) => {
+  if (!receiptAiAvailable()) throw new HttpError(501, 'AI_UNAVAILABLE', 'Automatické čtení účtenek není na tomto serveru zapnuté – vyplňte údaje ručně.');
+  const type = (req.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  if (!(RECEIPT_TYPES as readonly string[]).includes(type)) throw badRequest('FILE_TYPE', 'Podporované jsou fotky (JPG, PNG, WEBP) a PDF');
+  const body = req.body as Buffer;
+  if (!Buffer.isBuffer(body) || body.length < 100) throw badRequest('EMPTY', 'Soubor je prázdný');
+  let r;
+  try {
+    r = await extractReceipt(body, type as (typeof RECEIPT_TYPES)[number]);
+  } catch (e) {
+    throw new HttpError(502, 'AI_FAILED', `Účtenku se nepodařilo přečíst (${e instanceof Error ? e.message : 'chyba'}). Vyplňte údaje ručně.`);
+  }
+  if (!r) throw badRequest('NOT_RECEIPT', 'Na obrázku se nepodařilo najít účtenku');
+  await audit(req.actor!, 'expense.receipt_extracted', { tenantId: req.tenant!._id, ip: req.ip, detail: { supplier: r.supplier, total: r.total } });
+  res.json({ suggestion: r });
 });

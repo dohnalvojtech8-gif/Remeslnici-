@@ -60,6 +60,8 @@ export function startScheduler(intervalMs: number) {
     runScheduler().catch((e) => console.error('[scheduler]', e));
     import('../modules/platform.js').then((m) => m.runHealthCheck()).catch((e) => console.error('[health]', e));
     import('../modules/automations.js').then((m) => m.runAutomations()).catch((e) => console.error('[automations]', e));
+    import('./payments.js').then((m) => m.runAutoRenewal()).catch((e) => console.error('[renewal]', e));
+    import('./retention.js').then((m) => m.purgeExpiredTenants()).catch((e) => console.error('[retention]', e));
     import('./backup.js').then((m) => (process.env.BACKUP_SCHEDULE === 'off' ? null : m.scheduledBackup())).catch((e) => console.error('[backup]', e));
   };
   timer = setInterval(tick, intervalMs);
