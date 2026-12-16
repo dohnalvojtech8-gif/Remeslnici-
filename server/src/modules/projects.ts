@@ -7,7 +7,7 @@ import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { notify } from '../lib/notify.js';
 import { can, requirePerm } from '../lib/permissions.js';
 import { dayEnd, dayStart, deadlineState, getAccessibleProject, oidParam, projectFilter, seesAllProjects } from '../lib/projectAccess.js';
-import { escapeRegex, parse, zDate, zEmail } from '../lib/validate.js';
+import { escapeRegex, parse, zDate, zEmail, zPhone } from '../lib/validate.js';
 import type { Leave, Project, ProjectAssignment, StoredFile, Task, TenantUser } from '../types.js';
 import { registerFileAccess } from './files.js';
 
@@ -22,7 +22,7 @@ const zProject = z.object({
   customer: z.object({
     name: z.string().trim().min(1).max(160),
     contact: nullableText(120),
-    phone: z.string().trim().regex(/^\+?[\d\s]{9,20}$/, 'Neplatný telefon').nullable().optional().or(z.literal('').transform(() => null)),
+    phone: z.literal('').transform(() => null).or(zPhone).nullable().optional(),
     email: zEmail.nullable().optional().or(z.literal('').transform(() => null)),
   }),
   address: z.string().trim().min(3).max(300),

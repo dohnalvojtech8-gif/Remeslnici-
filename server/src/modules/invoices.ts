@@ -54,7 +54,7 @@ const zItem = z.object({
 const zInvoice = z.object({
   customer: z.object({
     name: z.string().trim().min(2).max(160),
-    ico: z.string().trim().regex(/^\d{8}$/, 'IČO má 8 číslic').nullable().optional().or(z.literal('').transform(() => null)),
+    ico: z.literal('').transform(() => null).or(z.string().transform((s) => s.replace(/\s/g, '')).pipe(z.string().regex(/^\d{8}$/, 'IČO má 8 číslic'))).nullable().optional(),
     dic: z.string().trim().max(14).nullable().optional(),
     address: z.string().trim().max(300).nullable().optional(),
     email: z.string().trim().max(160).nullable().optional(),
@@ -134,11 +134,11 @@ invoicesRouter.get('/billing', async (req, res) => {
 });
 
 const zBilling = z.object({
-  bankAccount: z.string().trim().regex(/^(\d{1,6}-)?\d{2,10}\/\d{4}$/, 'Číslo účtu ve tvaru 123456789/0100').nullable().optional().or(z.literal('').transform(() => null)),
+  bankAccount: z.string().transform((s) => s.replace(/\s/g, '')).pipe(z.string().regex(/^(\d{1,6}-)?\d{2,10}\/\d{4}$/, 'Číslo účtu ve tvaru 123456789/0100')).nullable().optional().or(z.literal('').transform(() => null)),
   iban: z.string().transform((x) => x.replace(/\s/g, '').toUpperCase()).pipe(z.string().regex(/^([A-Z]{2}\d{2}[A-Z0-9]{10,30})?$/, 'Neplatný IBAN')).transform((x) => x || null).nullable().optional(),
   vatPayer: z.boolean(),
   dueDays: z.number().int().min(0).max(120),
-  numberPrefix: z.string().trim().regex(/^[A-Z0-9-]{0,6}$/, 'Předpona: velká písmena a číslice, max. 6 znaků').nullable().optional(),
+  numberPrefix: z.string().transform((s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 6)).nullable().optional(),
   invoiceNote: z.string().trim().max(500).nullable().optional(),
   defaultHourlyCost: z.number().min(0).max(100_000).nullable().optional(),
 });

@@ -4,7 +4,7 @@ import { col } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { badRequest } from '../lib/errors.js';
 import { verifyHistory } from '../lib/history.js';
-import { escapeRegex, isValidIco, parse, zColor, zDate, zEmail, zMoney } from '../lib/validate.js';
+import { escapeRegex, isValidIco, parse, zColor, zDate, zEmail, zMoney, zIcoInput, zPhone, zZip } from '../lib/validate.js';
 import { oid, requireAdmin } from '../middleware/auth.js';
 import * as svc from '../services/tenantService.js';
 import { MODULES, type Tenant, type TenantStatus } from '../types.js';
@@ -16,22 +16,24 @@ tenantsRouter.use(requireAdmin());
 const zAddress = z.object({
   street: z.string().trim().min(1).max(200),
   city: z.string().trim().min(1).max(100),
-  zip: z.string().trim().regex(/^\d{3}\s?\d{2}$/, 'PSČ ve tvaru 123 45'),
+  zip: zZip,
   country: z.string().trim().min(2).max(60).default('Česká republika'),
 });
 
 const zCompany = z.object({
   companyName: z.string().trim().min(2).max(200),
-  ico: z.string().trim().refine(isValidIco, 'Neplatné IČO'),
+  ico: zIcoInput.refine(isValidIco, 'Neplatné IČO'),
+  // DIČ: mezery a malá písmena nevadí, bez „CZ“ se doplní.
   dic: z
     .string()
-    .trim()
-    .regex(/^(CZ\d{8,10})?$/, 'DIČ ve tvaru CZ12345678')
+    .transform((s) => s.replace(/\s/g, '').toUpperCase())
+    .transform((s) => (/^\d{8,10}$/.test(s) ? `CZ${s}` : s))
+    .pipe(z.string().regex(/^(CZ\d{8,10})?$/, 'DIČ ve tvaru CZ12345678'))
     .optional(),
   address: zAddress,
   contactName: z.string().trim().min(2).max(120),
   email: zEmail,
-  phone: z.string().trim().regex(/^\+?[\d\s]{9,20}$/, 'Neplatný telefon'),
+  phone: zPhone,
 });
 
 const zPricingInput = z.object({

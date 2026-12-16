@@ -31,6 +31,33 @@ export const zPassword = z
   .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), 'Heslo musí obsahovat písmena i číslice');
 export const zColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Barva ve formátu #RRGGBB');
 export const zDate = z.coerce.date();
+
+/** Z libovolného textu udělá kód: bez diakritiky, malá písmena, ostatní znaky → „-“. */
+export function slugify(s: string, max = 30) {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, max)
+    .replace(/-+$/, '');
+}
+/** Kód zadaný uživatelem se tiše upraví (žádná chyba kvůli „/“, mezerám, diakritice…). */
+export const zSlug = z.string().transform((s) => slugify(s));
+/** Telefon: povolí mezery, pomlčky, závorky – uloží se jen číslice (a případné + na začátku). */
+export const zPhone = z
+  .string()
+  .transform((s) => s.trim().replace(/(?!^\+)[^\d]/g, ''))
+  .pipe(z.string().regex(/^\+?\d{9,15}$/, 'Telefon musí mít alespoň 9 číslic'));
+/** PSČ: „46001“, „460 01“ i „460-01“ → „460 01“. */
+export const zZip = z
+  .string()
+  .transform((s) => s.replace(/\D/g, ''))
+  .pipe(z.string().regex(/^\d{5}$/, 'PSČ má 5 číslic'))
+  .transform((s) => `${s.slice(0, 3)} ${s.slice(3)}`);
+/** IČO: mezery se ignorují. */
+export const zIcoInput = z.string().transform((s) => s.replace(/\s/g, ''));
 export const zMoney = z.number().min(0).max(10_000_000);
 
 export function escapeRegex(s: string) {

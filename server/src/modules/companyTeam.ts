@@ -9,7 +9,7 @@ import { hashPassword, randomCode, randomToken, tokenHash } from '../lib/crypto.
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { sendTemplate } from '../lib/mailer.js';
 import { ACTION_LABEL, ALL_PERMISSIONS, can, effectivePermissions, RESOURCES, requirePerm } from '../lib/permissions.js';
-import { parse, zColor, zDate, zEmail, zPassword } from '../lib/validate.js';
+import { parse, zColor, zDate, zEmail, zPassword, zPhone, slugify } from '../lib/validate.js';
 import { createSession } from '../middleware/auth.js';
 import type { CompanyConfig, Role, TenantUser } from '../types.js';
 
@@ -68,7 +68,7 @@ const zEmployee = z.object({
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().min(1).max(80),
   email: zEmail.nullable().optional().or(z.literal('').transform(() => null)),
-  phone: z.string().trim().regex(/^\+?[\d\s]{9,20}$/, 'Neplatný telefon').nullable().optional().or(z.literal('').transform(() => null)),
+  phone: z.literal('').transform(() => null).or(zPhone).nullable().optional(),
   position: z.string().trim().max(80).nullable().optional(),
   startDate: zDate.nullable().optional(),
   photoUrl: z.url().nullable().optional().or(z.literal('').transform(() => null)),
@@ -192,7 +192,7 @@ teamRouter.put('/roles/:key', requirePerm('roles:update'), async (req, res) => {
 });
 
 teamRouter.post('/roles', requirePerm('roles:update'), async (req, res) => {
-  const b = parse(zRole.extend({ key: z.string().regex(/^[a-z0-9_]{2,30}$/, 'Klíč: malá písmena, číslice, _') }), req.body);
+  const b = parse(zRole.extend({ key: z.string().transform((s) => slugify(s).replace(/-/g, '_')).pipe(z.string().min(2, 'Klíč je příliš krátký')) }), req.body);
   if (await req.scope!.findOne<Role>('roles', { key: b.key })) throw conflict('ROLE_EXISTS', 'Role s tímto klíčem existuje');
   const now = new Date();
   await req.scope!.insertOne<Role>('roles', { tenantId: req.tenant!._id, ...b, system: false, createdAt: now, updatedAt: now });

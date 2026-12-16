@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { col } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { conflict, notFound } from '../lib/errors.js';
-import { parse, zMoney } from '../lib/validate.js';
+import { parse, slugify, zMoney, zSlug } from '../lib/validate.js';
 import { oid, requireAdmin } from '../middleware/auth.js';
 import { MODULES } from '../types.js';
 
@@ -14,7 +14,8 @@ export const zLimits = z.object({
 });
 
 const zPlan = z.object({
-  code: z.string().trim().regex(/^[a-z0-9_-]{2,30}$/, 'Kód: malá písmena, číslice, - a _'),
+  // Kód je nepovinný: když chybí, vytvoří se z názvu; zadaný se tiše upraví.
+  code: zSlug.optional(),
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(500).optional(),
   monthlyPrice: zMoney,
@@ -35,7 +36,11 @@ plansRouter.get('/', async (_req, res) => {
 });
 
 plansRouter.post('/', async (req, res) => {
-  const body = parse(zPlan, req.body);
+  const parsed = parse(zPlan, req.body);
+  let code = parsed.code || slugify(parsed.name) || 'tarif';
+  // Kolize kódu: připojí se číslo (light, light-2, …) místo chyby.
+  for (let i = 2; await col.plans().findOne({ code }); i++) code = `${(parsed.code || slugify(parsed.name) || 'tarif').slice(0, 26)}-${i}`;
+  const body = { ...parsed, code };
   if (await col.plans().findOne({ code: body.code })) throw conflict('PLAN_EXISTS', 'Tarif s tímto kódem již existuje');
   const now = new Date();
   const { insertedId } = await col.plans().insertOne({ ...body, currency: 'CZK', createdAt: now, updatedAt: now });

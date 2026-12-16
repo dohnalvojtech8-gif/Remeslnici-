@@ -62,7 +62,7 @@ function PlanModal({ plan, modules, onClose, onSaved }: { plan: Partial<Plan> & 
     e.preventDefault();
     const body = { name: f.name, description: f.description || undefined, monthlyPrice: Number(f.monthlyPrice), yearlyPrice: Number(f.yearlyPrice), modules: f.modules, limits: { employees: Number(f.employees), projects: Number(f.projects), storageMb: Number(f.storageMb) }, active: f.active };
     try {
-      if (isNew) await api.post('/admin/plans', { ...body, code: f.code });
+      if (isNew) await api.post('/admin/plans', body); // kód se vytvoří z názvu
       else await api.put(`/admin/plans/${plan._id}`, body);
       onSaved();
     } catch (e2) {
@@ -74,7 +74,7 @@ function PlanModal({ plan, modules, onClose, onSaved }: { plan: Partial<Plan> & 
       {err && <Alert kind="error">{err}</Alert>}
       <form onSubmit={submit}>
         <div className="form-row">
-          <Field label="Kód" hint="malá písmena, číslice, -, _"><input type="text" disabled={!isNew} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+          {!isNew && <Field label="Kód"><input type="text" disabled value={f.code} /></Field>}
           <Field label="Název"><input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         </div>
         <Field label="Popis"><input type="text" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
