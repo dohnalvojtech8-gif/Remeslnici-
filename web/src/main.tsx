@@ -39,6 +39,10 @@ import { Attendance } from './pages/company/Attendance';
 import { Materials } from './pages/company/Materials';
 import { Expenses } from './pages/company/Expenses';
 import { Invitation } from './pages/public/Invitation';
+import { EmployeeApp } from './pages/app/EmployeeApp';
+import { registerServiceWorker } from './lib/pwa';
+
+registerServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -50,6 +54,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/firma/obnova-hesla" element={<CompanyPasswordReset />} />
           <Route path="/pozvanka" element={<Invitation />} />
           <Route path="/firma/*" element={<CompanyRoutes />} />
+          <Route path="/app/*" element={<EmployeeApp />} />
           <Route path="/admin/*" element={<AdminRoutes />} />
           <Route path="*" element={<Navigate to="/firma" replace />} />
         </Routes>
@@ -75,12 +80,6 @@ function AdminRoutes() {
           <Route path="hromadne" element={<Bulk />} />
           <Route path="sablony" element={<Templates />} />
           <Route path="audit" element={<AuditPage />} />
-          <Route path="stavby" element={<RequirePerm perm="projects:view"><Projects /></RequirePerm>} />
-          <Route path="stavby/:id" element={<RequirePerm perm="projects:view"><ProjectDetail /></RequirePerm>} />
-          <Route path="planovani" element={<RequirePerm perm="planning:view"><Planning /></RequirePerm>} />
-          <Route path="dochazka" element={<Attendance />} />
-          <Route path="material" element={<Materials />} />
-          <Route path="vydaje" element={<Expenses />} />
           <Route path="nastaveni" element={<Settings />} />
         </Route>
       </Routes>

@@ -480,3 +480,33 @@ registerFileAccess('project', async (req, id, action, { file, category }) => {
   if (action === 'delete' && file?.uploadedBy.equals(req.user!._id)) return;
   throw forbidden('PERMISSION', action === 'upload' ? 'Dokumenty stavby může nahrávat jen správce dokumentů' : 'Soubor může smazat jen autor nebo správce dokumentů');
 });
+
+/**
+ * Můj plán (zaměstnanecká aplikace): moje přiřazení na stavby a moje nepřítomnosti v období.
+ * Dostupné každému přihlášenému zaměstnanci – vrací jen jeho vlastní data.
+ */
+projectsRouter.get('/schedule/mine', async (req, res) => {
+  const q = parse(z.object({ from: zDate.optional(), to: zDate.optional() }), req.query);
+  const from = dayStart(q.from ?? new Date());
+  const to = dayEnd(q.to ?? q.from ?? new Date());
+  if (to.getTime() - from.getTime() > 62 * 86_400_000) throw badRequest('RANGE', 'Maximální rozsah je 62 dní');
+  const me = req.user!._id;
+  const [assignments, leaves] = await Promise.all([
+    req.scope!.find<ProjectAssignment>('projectAssignments', { userId: me, from: { $lte: to }, to: { $gte: from } }).sort({ from: 1 }).toArray(),
+    req.scope!.find<Leave>('leaves', { userId: me, status: { $ne: 'rejected' }, from: { $lte: to }, to: { $gte: from } }).sort({ from: 1 }).toArray(),
+  ]);
+  const ids = [...new Set(assignments.map((a) => a.projectId.toHexString()))].map((id) => oidParam(id));
+  const projects = ids.length ? await req.scope!.find<Project>('projects', { _id: { $in: ids } }).toArray() : [];
+  const pmap = new Map(projects.map((p) => [p._id!.toHexString(), p]));
+  res.json({
+    assignments: assignments.flatMap((a) => {
+      const p = pmap.get(a.projectId.toHexString());
+      if (!p || p.status === 'cancelled') return [];
+      return [{
+        id: a._id!.toHexString(), from: a.from, to: a.to, note: a.note ?? null,
+        project: { id: p._id!.toHexString(), name: p.name, code: p.code ?? null, address: p.address, gps: p.gps ?? null, status: p.status, dueDate: p.dueDate ?? null, deadline: deadlineState(p), customer: p.customer.name },
+      }];
+    }),
+    leaves: leaves.map((l) => ({ id: l._id!.toHexString(), type: l.type, from: l.from, to: l.to, status: l.status, note: l.note ?? null })),
+  });
+});

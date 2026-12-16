@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from './api';
+import { cacheGet, cacheSet } from './offline';
 
 export interface CompanyMe {
   user: { id: string; email: string | null; firstName: string; lastName: string; role: string; roleName: string; photoUrl: string | null };
@@ -30,9 +31,18 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const reload = useCallback(async () => {
     try {
-      setMe(await api.get<CompanyMe>('/company/me'));
+      const m = await api.get<CompanyMe>('/company/me');
+      setMe(m);
       setError(null);
+      void cacheSet('me', m);
     } catch (e) {
+      // Bez signálu (zaměstnanecká aplikace) použijeme poslední známý profil; oprávnění stejně ověřuje server.
+      const cached = !(e instanceof ApiError) ? await cacheGet<CompanyMe>('me') : undefined;
+      if (cached) {
+        setMe(cached.value);
+        setError(null);
+        return;
+      }
       setMe(null);
       setError(e instanceof ApiError ? e : new ApiError(0, 'ERROR', String(e)));
     } finally {

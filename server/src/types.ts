@@ -547,7 +547,9 @@ export interface AttendanceRecord {
   projectId?: ObjectId | null;
   start: Date;
   end?: Date | null;
-  breaks: { start: Date; end?: Date | null }[];
+  breaks: { start: Date; end?: Date | null; clientId?: string | null; endClientId?: string | null }[];
+  /** clientId odchodu z offline fronty (idempotence). */
+  clientIdEnd?: string | null;
   gpsStart?: GeoPoint | null;
   gpsEnd?: GeoPoint | null;
   note?: string | null;

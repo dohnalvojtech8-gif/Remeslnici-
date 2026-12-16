@@ -2,6 +2,20 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze dle [SemVer](https://semver.org/lang/cs/).
 
+## [0.4.1] – 2026-12-16 · Zaměstnanecká aplikace (PWA)
+
+### Přidáno
+- **Zaměstnanecká aplikace** na adrese `/app` (instalovatelná na plochu telefonu – manifest, ikony, service worker): spodní navigace Dnes / Stavby / Zapsat / Moje zápisy / Profil, velká tlačítka.
+- **Dnes**: píchačka (příchod, přestávka, odchod), dnešní stavba s navigací, rychlé zápisy, moje úkoly.
+- **Stavby**: přiřazené stavby, detail s adresou, navigací, popisem, potřebným materiálem, úkoly a focením.
+- **Zapsat**: hlasový zápis, pracovní zápis, spotřeba / vrácení materiálu, účtenka s fotkou.
+- **Moje zápisy**: docházka po měsících, pracovní zápisy, výdaje a jejich stav, žádosti o volno.
+- **Práce bez signálu**: zápisy (včetně fotek účtenek) se uloží v telefonu (IndexedDB) a odešlou se samy v původním pořadí a s původním časem; server je díky `clientId` nezapíše dvakrát. Aplikace se otevře i offline s posledními známými daty. Po odhlášení se uložená data z telefonu smažou.
+- API `GET /company/schedule/mine` (můj plán) a idempotentní přestávka / odchod (`clientId`, `at`).
+
+### Opraveno
+- Superadmin rozhraní omylem obsahovalo trasy firemních stránek.
+
 ## [0.4.0] – 2026-12-16 · Etapa 4 – Provoz stavby
 
 ### Přidáno

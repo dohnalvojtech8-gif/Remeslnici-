@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AuthLayout } from '../../components/AuthLayout';
 import { Alert, Field } from '../../components/ui';
 import { api, errorText } from '../../lib/api';
@@ -8,6 +8,7 @@ import { SCREEN_ROUTE } from '../../components/CompanyLayout';
 
 export function CompanyLogin() {
   const nav = useNavigate();
+  const [sp] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -18,7 +19,11 @@ export function CompanyLogin() {
     setErr(null);
     try {
       await api.post('/auth/login', { email, password });
-      const me = await api.get<{ config: { defaultScreen: string }; nav: { id: string }[] }>('/company/me');
+      const me = await api.get<{ config: { defaultScreen: string }; nav: { id: string }[]; user: { role: string } }>('/company/me');
+      // Zaměstnanecká aplikace: z ikony na ploše, z odkazu aplikace, nebo zaměstnanec na telefonu.
+      const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
+      const phone = window.matchMedia?.('(max-width: 700px)').matches;
+      if (sp.get('app') === '1' || standalone || (phone && me.user.role === 'employee')) return nav('/app', { replace: true });
       const screen = me.nav.some((n) => n.id === me.config.defaultScreen) ? me.config.defaultScreen : 'home';
       nav(SCREEN_ROUTE[screen] ?? '/firma', { replace: true });
     } catch (e2) {

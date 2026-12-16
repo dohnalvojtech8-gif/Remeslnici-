@@ -47,7 +47,7 @@ function publicRecord(r: AttendanceRecord, n?: Awaited<ReturnType<typeof names>>
     projectName: r.projectId ? (n?.projects.get(r.projectId.toHexString()) ?? null) : null,
     start: r.start,
     end: r.end ?? null,
-    breaks: r.breaks,
+    breaks: r.breaks.map((x) => ({ start: x.start, end: x.end ?? null })),
     onBreak: r.breaks.some((b) => !b.end),
     workedMinutes: workedMinutes(r),
     gpsStart: r.gpsStart ?? null,
@@ -114,30 +114,42 @@ attendanceRouter.post('/attendance/clock-in', requirePerm('attendance:create'), 
 });
 
 attendanceRouter.post('/attendance/break', requirePerm('attendance:create'), async (req, res) => {
-  const { action } = parse(z.object({ action: z.enum(['start', 'end']) }), req.body);
+  const b = parse(z.object({ action: z.enum(['start', 'end']), at: zDate.optional(), clientId: zClientId }), req.body);
+  if (b.clientId) {
+    // Opakované odeslání z offline fronty: přestávka s tímto clientId už je zapsaná.
+    const dup = await req.scope!.findOne<AttendanceRecord>('attendance', { userId: req.user!._id, $or: [{ 'breaks.clientId': b.clientId }, { 'breaks.endClientId': b.clientId }] });
+    if (dup) return res.json({ record: publicRecord(dup), duplicate: true });
+  }
   const r = await openRecord(req);
   if (!r) throw badRequest('NOT_IN', 'Nejste přihlášeni do práce');
   const open = r.breaks.findIndex((x) => !x.end);
   const now = new Date();
-  if (action === 'start') {
+  const last = r.breaks.reduce((m, x) => Math.max(m, x.start.getTime(), x.end?.getTime() ?? 0), r.start.getTime());
+  const at = b.at && b.at <= new Date(now.getTime() + 2 * 60_000) && b.at.getTime() >= last ? b.at : now;
+  if (b.action === 'start') {
     if (open >= 0) throw conflict('ON_BREAK', 'Přestávka už probíhá');
-    r.breaks.push({ start: now, end: null });
+    r.breaks.push({ start: at, end: null, clientId: b.clientId ?? null });
   } else {
     if (open < 0) throw badRequest('NO_BREAK', 'Žádná přestávka neprobíhá');
-    r.breaks[open].end = now;
+    r.breaks[open].end = at;
+    r.breaks[open].endClientId = b.clientId ?? null;
   }
   await req.scope!.updateOne<AttendanceRecord>('attendance', { _id: r._id }, { $set: { breaks: r.breaks, updatedAt: now } });
   res.json({ record: publicRecord(r) });
 });
 
 attendanceRouter.post('/attendance/clock-out', requirePerm('attendance:create'), async (req, res) => {
-  const b = parse(z.object({ gps: zGps, note: z.string().trim().max(500).optional(), at: zDate.optional() }), req.body);
+  const b = parse(z.object({ gps: zGps, note: z.string().trim().max(500).optional(), at: zDate.optional(), clientId: zClientId }), req.body);
+  if (b.clientId) {
+    const dup = await req.scope!.findOne<AttendanceRecord>('attendance', { userId: req.user!._id, clientIdEnd: b.clientId });
+    if (dup) return res.json({ record: publicRecord(dup), duplicate: true });
+  }
   const r = await openRecord(req);
   if (!r) throw badRequest('NOT_IN', 'Nejste přihlášeni do práce');
   const now = new Date();
   const end = b.at && b.at <= new Date(now.getTime() + 2 * 60_000) && b.at > r.start ? b.at : now;
   const breaks = r.breaks.map((x) => (x.end ? x : { ...x, end }));
-  await req.scope!.updateOne<AttendanceRecord>('attendance', { _id: r._id, status: 'open' }, { $set: { end, breaks, gpsEnd: gps(req, b.gps), note: b.note ?? r.note ?? null, status: 'submitted', updatedAt: now } });
+  await req.scope!.updateOne<AttendanceRecord>('attendance', { _id: r._id, status: 'open' }, { $set: { end, breaks, gpsEnd: gps(req, b.gps), note: b.note ?? r.note ?? null, status: 'submitted', clientIdEnd: b.clientId ?? null, updatedAt: now } });
   res.json({ record: publicRecord({ ...r, end, breaks, status: 'submitted' }) });
 });
 

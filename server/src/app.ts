@@ -97,6 +97,12 @@ export function createApp() {
   // Produkce: servírování sestaveného frontendu.
   const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
   if (fs.existsSync(webDist)) {
+    // Service worker a manifest se nesmí dlouho cachovat, jinak by se aplikace neaktualizovala.
+    app.get(['/sw.js', '/manifest.webmanifest'], (req, res, next) => {
+      res.set('Cache-Control', 'no-cache');
+      if (req.path === '/manifest.webmanifest') res.type('application/manifest+json');
+      next();
+    });
     app.use(express.static(webDist, { index: false, maxAge: '1h' }));
     app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(webDist, 'index.html')));
   }
