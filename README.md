@@ -20,7 +20,7 @@ NODE_ENV=production MAIL_TRANSPORT=log COOKIE_SECURE=false \
 Aplikace poběží na `http://localhost:4000`: Superadmin `/admin`, firemní prostředí `/firma`, zaměstnanecká aplikace `/app`. Potřebujete Node.js 20+ a databázi Supabase (PostgreSQL). Tabulky se při startu vytvoří samy.
 
 ### Nasazení na Render
-V repozitáři je `render.yaml` (Blueprint): Render → New → Blueprint → vyberte repozitář. Doplňte `DATABASE_URL` (Supabase → Project Settings → Database → Session pooler), `APP_URL` a `EMPLOYEE_APP_URL` (`https://<vaše-služba>.onrender.com` a `…/app`). `TOKEN_PEPPER` a `ENCRYPTION_KEY` se vygenerují samy – zálohujte je. Po nasazení založte administrátora v Render Shell: `SUPERADMIN_PASSWORD=… npm run create-superadmin -- --email … --name "…"`.
+V repozitáři je `render.yaml` (Blueprint): Render → New → Blueprint → vyberte repozitář. Doplňte `DATABASE_URL` (Supabase → Project Settings → Database → Session pooler), `APP_URL` a `EMPLOYEE_APP_URL` (`https://<vaše-služba>.onrender.com` a `…/app`). `TOKEN_PEPPER` a `ENCRYPTION_KEY` se vygenerují samy – zálohujte je. Po nasazení založte administrátora v Render Shell: `SUPERADMIN_PASSWORD=… npm run create-superadmin -- --email … --name "…"`. Bez shellu (Render free) stačí nastavit `SUPERADMIN_EMAIL` a `SUPERADMIN_PASSWORD` – při startu se superadmin založí, pokud ještě žádný administrátor neexistuje.
 
 ## Struktura
 
