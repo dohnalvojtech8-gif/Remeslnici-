@@ -326,3 +326,28 @@ input[type='color'] { width: 48px; height: 42px; border: var(--line); padding: 2
   .content { padding: var(--space-4) var(--space-3) var(--space-7); }
   .steps { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------------------------------------------------------------- firemní rozhraní (pracovnější, světlejší) */
+
+.shell.company .sidebar { background: var(--white); color: var(--ink); border-right: 1px solid var(--grey); }
+.shell.company .brand { border-bottom: 1px solid var(--grey); }
+.shell.company .brand-sub { color: var(--accent, var(--copper)); }
+.shell.company .nav a { color: var(--graphite); font-size: 15px; padding: 11px var(--space-5); }
+.shell.company .nav a .idx { color: var(--muted); }
+.shell.company .nav a:hover { background: var(--warm); color: var(--ink); }
+.shell.company .nav a.active { background: var(--warm); color: var(--ink); border-left-color: var(--accent, var(--copper)); }
+.shell.company .nav a.active .idx { color: var(--accent, var(--copper)); }
+.shell.company .sidebar-foot { border-top: 1px solid var(--grey); color: var(--muted); }
+.shell.company .sidebar-foot strong { color: var(--ink); }
+.company-logo { max-height: 34px; max-width: 160px; display: block; margin-bottom: 6px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--grey); display: inline-grid; place-items: center; font-weight: 700; font-size: 13px; overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.person { display: flex; gap: 10px; align-items: center; }
+.matrix { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--white); }
+.matrix th, .matrix td { border-bottom: var(--line); padding: 8px 10px; text-align: center; }
+.matrix th:first-child, .matrix td:first-child { text-align: left; }
+.matrix tr.disabled td { color: var(--muted); }
+.order-list { list-style: none; padding: 0; margin: 0; border-top: var(--line); }
+.order-list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: var(--line); }
+.order-list li .grow { flex: 1; }
+.pill { display: inline-block; padding: 2px 8px; border: 1px solid var(--grey); font-size: 12px; background: var(--white); }

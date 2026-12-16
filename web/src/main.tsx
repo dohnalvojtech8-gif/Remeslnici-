@@ -28,6 +28,11 @@ import { Settings } from './pages/admin/Settings';
 import { Activation } from './pages/public/Activation';
 import { CompanyLogin, CompanyPasswordReset } from './pages/company/CompanyLogin';
 import { CompanyHome } from './pages/company/CompanyHome';
+import { CompanyLayout, RequirePerm } from './components/CompanyLayout';
+import { CompanyProvider } from './lib/company';
+import { Employees } from './pages/company/Employees';
+import { CompanySettings } from './pages/company/CompanySettings';
+import { Invitation } from './pages/public/Invitation';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -37,7 +42,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/aktivace" element={<Activation />} />
           <Route path="/firma/prihlaseni" element={<CompanyLogin />} />
           <Route path="/firma/obnova-hesla" element={<CompanyPasswordReset />} />
-          <Route path="/firma" element={<CompanyHome />} />
+          <Route path="/pozvanka" element={<Invitation />} />
+          <Route path="/firma/*" element={<CompanyRoutes />} />
           <Route path="/admin/*" element={<AdminRoutes />} />
           <Route path="*" element={<Navigate to="/firma" replace />} />
         </Routes>
@@ -67,5 +73,20 @@ function AdminRoutes() {
         </Route>
       </Routes>
     </AdminAuthProvider>
+  );
+}
+
+function CompanyRoutes() {
+  return (
+    <CompanyProvider>
+      <Routes>
+        <Route element={<CompanyLayout />}>
+          <Route index element={<CompanyHome />} />
+          <Route path="zamestnanci" element={<RequirePerm perm="employees:view"><Employees /></RequirePerm>} />
+          <Route path="nastaveni" element={<RequirePerm perm="settings:view"><CompanySettings /></RequirePerm>} />
+          <Route path="*" element={<CompanyHome />} />
+        </Route>
+      </Routes>
+    </CompanyProvider>
   );
 }

@@ -4,6 +4,7 @@ import { AuthLayout } from '../../components/AuthLayout';
 import { Alert, Field } from '../../components/ui';
 import { api, errorText } from '../../lib/api';
 import { PasswordResetForm } from '../admin/PasswordReset';
+import { SCREEN_ROUTE } from '../../components/CompanyLayout';
 
 export function CompanyLogin() {
   const nav = useNavigate();
@@ -17,7 +18,9 @@ export function CompanyLogin() {
     setErr(null);
     try {
       await api.post('/auth/login', { email, password });
-      nav('/firma', { replace: true });
+      const me = await api.get<{ config: { defaultScreen: string }; nav: { id: string }[] }>('/company/me');
+      const screen = me.nav.some((n) => n.id === me.config.defaultScreen) ? me.config.defaultScreen : 'home';
+      nav(SCREEN_ROUTE[screen] ?? '/firma', { replace: true });
     } catch (e2) {
       setErr(errorText(e2));
     } finally {
