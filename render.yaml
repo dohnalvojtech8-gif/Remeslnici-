@@ -1,0 +1,39 @@
+# Nasazení na Render (Blueprint). Databáze je Supabase (PostgreSQL) – připojovací
+# adresu (Session pooler, port 5432) vložte do DATABASE_URL v nastavení služby.
+services:
+  - type: web
+    name: remeslnici
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SCHEMA
+        value: app
+      - key: APP_URL
+        sync: false
+      - key: EMPLOYEE_APP_URL
+        sync: false
+      - key: TOKEN_PEPPER
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: MAIL_TRANSPORT
+        value: log
+      - key: STORAGE_DIR
+        value: /var/data/files
+    disk:
+      name: files
+      mountPath: /var/data
+      sizeGB: 1
