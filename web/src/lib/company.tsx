@@ -10,6 +10,7 @@ export interface CompanyMe {
   nav: { id: string; label: string }[];
   config: { menu: { id: string; hidden?: boolean }[]; defaultScreen: string; dashboard: { id: string; size: 'S' | 'M' | 'L'; hidden?: boolean }[]; shortcuts: string[] };
   employeeAppUrl: string;
+  unreadNotifications: number;
 }
 
 interface Ctx {

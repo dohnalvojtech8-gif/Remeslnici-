@@ -3,6 +3,7 @@ import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-route
 import { api } from '../lib/api';
 import { useCompany } from '../lib/company';
 import { Alert, Loading } from './ui';
+import { Notifications } from './Notifications';
 
 export const SCREEN_ROUTE: Record<string, string> = {
   home: '/firma',
@@ -66,6 +67,7 @@ export function CompanyLayout() {
           <strong className="hide-sm">{me.tenant.companyName}</strong>
           <div className="spacer" />
           <span className="small muted hide-sm">Předplatné do {me.subscription ? new Date(me.subscription.expiresAt).toLocaleDateString('cs-CZ') : '—'}</span>
+          <Notifications initialUnread={me.unreadNotifications} />
         </div>
         <main className="content">
           <Outlet />

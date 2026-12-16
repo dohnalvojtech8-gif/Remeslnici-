@@ -2,6 +2,32 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze dle [SemVer](https://semver.org/lang/cs/).
 
+## [0.3.0] – 2026-12-16 · Etapa 3 – Stavby a plánování
+
+### Přidáno
+- **Stavby**: zákazník, adresa, GPS (modul GPS, „Moje poloha“, odkaz na mapu a navigaci), zahájení a termín, rozpočet, popis, podmínky, požadavky zákazníka, potřebný materiál, stavbyvedoucí; limit otevřených staveb dle tarifu.
+- **Barevné stavy termínu** (neutrální / blíží se – oranžová / po termínu – červená / dokončeno – zelená); termín stavbu nikdy neuzavře, uzavírá ji ručně jen vedení firmy nebo její stavbyvedoucí; znovuotevření.
+- **Detail stavby** se záložkami Přehled, Tým, Úkoly, Fotky, Dokumenty, Historie (z auditního protokolu).
+- **Přiřazení zaměstnanců** na období s kontrolou kolizí (jiná stavba, nepřítomnost) – kolizi je nutné vědomě potvrdit a v plánu zůstane zvýrazněná.
+- **Rozsah viditelnosti**: zaměstnanec, vedoucí a stavbyvedoucí vidí jen stavby, na které jsou přiřazeni nebo které vedou (QA bod 6), včetně souborů, úkolů a historie; přímý API požadavek na cizí stavbu vrací 404.
+- **Úkoly** s řešitelem, termínem a prioritou; řešitel smí měnit jen stav svého úkolu.
+- **Plánování** (modul Plánování): denní, týdenní a měsíční pohled, zaměstnanci × dny, vytížení a volná kapacita, seznam kolizí, přesun přetažením (jiný den / jiný zaměstnanec) a úprava přiřazení.
+- **Nepřítomnosti**: plánovač zapisuje schválené, zaměstnanec podává žádost, schválení / zamítnutí s upozorněním.
+- **Upozornění** v aplikaci (a e-mailem, pokud má uživatel účet) při přiřazení, změně plánu, odebrání, změně termínu, novém úkolu a žádostech o volno; panel upozornění v horní liště.
+- **Soubory**: objektové úložiště (lokální disk nebo S3 kompatibilní – AWS S3, R2, MinIO) s klíči prefixovanými tenantId, kontrola typu podle obsahu souboru, limit velikosti a limit úložiště tarifu, přístup odvozený od přístupu ke stavbě; fotky ze stavby může přidat každý přiřazený, dokumenty spravuje oprávnění „Dokumenty – správa“.
+
+### Změněno
+- Seznam uživatelů firmy (`/company/users`) vyžaduje oprávnění k zaměstnancům.
+
+## [0.2.0] – 2026-12-16 · Etapa 2 – Firemní systém
+
+### Přidáno
+- **Zaměstnanci**: založení i bez účtu, kontaktní údaje, pozice, nástup, fotka, deaktivace (ukončí přihlášení), limit licencovaných zaměstnanců z předplatného.
+- **Pozvánky**: e-mailem (7 dní) nebo kódem s QR (72 h), jednorázové, odvolatelné; přijetí nastaví e-mail a heslo.
+- **Role a oprávnění**: výchozí role Majitel, Administrátor, Stavbyvedoucí, Vedoucí pracovník, Zaměstnanec; vlastní role; matice oprávnění „zdroj × akce“; rozsah staveb (všechny / přiřazené); vše ověřováno na serveru.
+- **Moduly a funkční přepínače**: oprávnění k vypnutému modulu neplatí ani pro přímý API požadavek (403 MODULE_DISABLED).
+- **Nastavení firmy**: pořadí a skrytí položek menu, úvodní obrazovka, widgety přehledu, matice rolí.
+
 ## [0.1.0] – 2026-12-16 · Etapa 1 – CORE
 
 ### Přidáno

@@ -63,3 +63,16 @@ export function errorText(e: unknown): string {
   }
   return e instanceof Error ? e.message : String(e);
 }
+
+/** Nahrání souboru (tělo požadavku = binární obsah souboru). */
+export async function upload<T>(url: string, file: File | Blob, name?: string): Promise<T> {
+  const res = await fetch(`/api/v1${url}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'X-Requested-With': 'remeslnici', 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(name ?? (file instanceof File ? file.name : 'soubor')) },
+    body: file,
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data?.error?.code ?? 'ERROR', data?.error?.message ?? `Chyba ${res.status}`, data?.error?.details);
+  return data as T;
+}

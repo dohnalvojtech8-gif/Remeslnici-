@@ -32,6 +32,9 @@ import { CompanyLayout, RequirePerm } from './components/CompanyLayout';
 import { CompanyProvider } from './lib/company';
 import { Employees } from './pages/company/Employees';
 import { CompanySettings } from './pages/company/CompanySettings';
+import { Projects } from './pages/company/Projects';
+import { ProjectDetail } from './pages/company/ProjectDetail';
+import { Planning } from './pages/company/Planning';
 import { Invitation } from './pages/public/Invitation';
 
 createRoot(document.getElementById('root')!).render(
@@ -69,6 +72,9 @@ function AdminRoutes() {
           <Route path="hromadne" element={<Bulk />} />
           <Route path="sablony" element={<Templates />} />
           <Route path="audit" element={<AuditPage />} />
+          <Route path="stavby" element={<RequirePerm perm="projects:view"><Projects /></RequirePerm>} />
+          <Route path="stavby/:id" element={<RequirePerm perm="projects:view"><ProjectDetail /></RequirePerm>} />
+          <Route path="planovani" element={<RequirePerm perm="planning:view"><Planning /></RequirePerm>} />
           <Route path="nastaveni" element={<Settings />} />
         </Route>
       </Routes>
@@ -83,6 +89,9 @@ function CompanyRoutes() {
         <Route element={<CompanyLayout />}>
           <Route index element={<CompanyHome />} />
           <Route path="zamestnanci" element={<RequirePerm perm="employees:view"><Employees /></RequirePerm>} />
+          <Route path="stavby" element={<RequirePerm perm="projects:view"><Projects /></RequirePerm>} />
+          <Route path="stavby/:id" element={<RequirePerm perm="projects:view"><ProjectDetail /></RequirePerm>} />
+          <Route path="planovani" element={<RequirePerm perm="planning:view"><Planning /></RequirePerm>} />
           <Route path="nastaveni" element={<RequirePerm perm="settings:view"><CompanySettings /></RequirePerm>} />
           <Route path="*" element={<CompanyHome />} />
         </Route>
