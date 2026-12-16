@@ -28,6 +28,8 @@ import { Settings } from './pages/admin/Settings';
 import { Activation } from './pages/public/Activation';
 import { CompanyLogin, CompanyPasswordReset } from './pages/company/CompanyLogin';
 import { Backups, Flags, Monitoring } from './pages/admin/Platform';
+import { ApiKeys, Servicing } from './pages/admin/Servicing';
+import { Subscription } from './pages/company/Subscription';
 import { OffersAdmin } from './pages/admin/OffersAdmin';
 import { SupportDesk, SupportTicket } from './pages/admin/SupportDesk';
 import { Offers } from './pages/company/Offers';
@@ -92,6 +94,8 @@ function AdminRoutes() {
           <Route path="prepinace" element={<Flags />} />
           <Route path="monitoring" element={<Monitoring />} />
           <Route path="zalohy" element={<Backups />} />
+          <Route path="servis" element={<Servicing />} />
+          <Route path="api-klice" element={<ApiKeys />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="nastaveni" element={<Settings />} />
         </Route>
@@ -117,6 +121,7 @@ function CompanyRoutes() {
           <Route path="statistiky" element={<RequirePerm perm="statistics:view"><Statistics /></RequirePerm>} />
           <Route path="nastaveni" element={<RequirePerm perm="settings:view"><CompanySettings /></RequirePerm>} />
           <Route path="podpora" element={<Support />} />
+          <Route path="predplatne" element={<RequirePerm perm="settings:view"><Subscription /></RequirePerm>} />
           <Route path="podpora/:id" element={<SupportDetail />} />
           <Route path="nabidky" element={<Offers />} />
           <Route path="*" element={<CompanyHome />} />

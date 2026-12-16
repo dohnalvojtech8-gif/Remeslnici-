@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import QRCode from 'qrcode';
 import { ObjectId } from 'mongodb';
 import { col } from '../db.js';
 import { audit, systemActor } from '../lib/audit.js';
@@ -61,7 +62,8 @@ companyBillingRouter.post('/subscription/payments/:id/checkout', requirePerm('se
   if (!provider.isConfigured()) throw new HttpError(503, 'PAYMENTS_NOT_CONFIGURED', 'Platby zatím nejsou nastaveny. Kontaktujte správce platformy.');
   const checkout = await provider.checkout(p as PaymentWithId, req.tenant!);
   await audit(req.actor!, 'payment.checkout', { tenantId: req.tenant!._id, target: String(p._id), detail: { provider: provider.id } });
-  res.json({ checkout });
+  const qr = checkout.kind === 'bank_transfer' ? await QRCode.toDataURL(checkout.spayd, { margin: 1, width: 240, errorCorrectionLevel: 'M' }) : null;
+  res.json({ checkout, qr });
 });
 
 /** SUPERADMIN: stav platební brány a ruční spuštění obnovy. */

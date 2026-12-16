@@ -183,6 +183,8 @@ ${items}
 
 accountingRouter.get('/invoices/:id/isdoc', requirePerm('invoices:export'), async (req, res) => {
   const i = await loadInvoice(req);
+  if (i.status === 'draft' || !i.number) throw badRequest('NOT_ISSUED', 'ISDOC lze stáhnout jen u vystavené faktury');
+  if (i.status === 'cancelled') throw badRequest('CANCELLED', 'Stornovanou fakturu nelze exportovat do ISDOC');
   const xml = isdocXml(i);
   await audit(req.actor!, 'invoice.exported', { tenantId: req.tenant!._id, target: i._id!.toHexString(), ip: req.ip, detail: { format: 'isdoc' } });
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

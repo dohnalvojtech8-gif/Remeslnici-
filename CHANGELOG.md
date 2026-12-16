@@ -2,6 +2,22 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze dle [SemVer](https://semver.org/lang/cs/).
 
+## [0.7.0] – 2026-12-16 · Integrace, servis a platby
+
+### Přidáno
+- **API klíče (3.12)**: Superadmin vydává firmám klíče pro účetní a mzdové systémy s rozsahem (stavby, docházka, faktury, výdaje) a platností. Klíč se zobrazí jen jednou, ukládá se jen jeho HMAC otisk. Klíč lze kdykoli zneplatnit, vše se zapisuje do auditu. Integrační API `/api/v1/integration/*` je jen pro čtení, vrací pouze data firmy, které klíč patří, respektuje vypnuté moduly a stránkuje.
+- **Servisní odstávky**: plánování s e-mailem všem aktivním firmám, banner ve firemním prostředí i v zaměstnanecké aplikaci 7 dní předem. V režimu „jen čtení“ server během odstávky odmítá změny (503). Aplikace záznamy podrží v telefonu a odešle po skončení. Podpora funguje i během odstávky.
+- **Historie verzí a nasazení**: každé spuštění nové verze (verze + commit) se zapíše; Superadmin vidí aktuální verzi, historii nasazení a změny z CHANGELOGu.
+- **Řízené smazání po retenci (3.2)**: po uplynutí `RETENTION_DAYS` od ukončení plánovač smaže provozní data firmy, soubory v úložišti, přihlášení, e-mailový log a API klíče a anonymizuje kontaktní údaje. Předplatné, platby a audit zůstávají (účetní záznamy). Smazanou firmu nelze obnovit ze zálohy omylem. Ruční spuštění v Superadminu → Servis.
+- **Vyčtení účtenky (sekce 9)**: po vyfocení účtenky se částka, datum, DPH, obchod, kategorie a popis vyplní samy (Claude, jen s `ANTHROPIC_API_KEY`). Hodnoty se na serveru vždy ověří a zaměstnanec je před odesláním zkontroluje. Bez klíče nebo bez signálu se vyplňuje ručně.
+- **Účetní exporty**: elektronická faktura ISDOC 6.0.2 u každé vystavené faktury a hromadný XML export vydaných faktur za období pro účetnictví POHODA.
+- **Platební brána jako oddělený adaptér**: rozhraní `PaymentProvider` (příprava platby, ověření notifikace) a registr poskytovatelů. Výchozí poskytovatel je bankovní převod s QR platbou (SPAYD) a jedinečným variabilním symbolem. Notifikace brány přicházejí na `/api/v1/payments/webhook/:poskytovatel` (ověření podpisu v adaptéru, idempotentní).
+- **Automatická obnova předplatného**: X dní před koncem (`RENEWAL_LEAD_DAYS`, výchozí 14) se u předplatných s automatickou obnovou vystaví platba za další období a firma dostane e-mail. Po úhradě (ručně nebo notifikací brány) se předplatné samo prodlouží. Firma vidí předplatné, platby a QR platbu v sekci **Předplatné**.
+- **Test aktualizací (QA 15)**: automatický test opakovaného zakládání indexů, doplnění chybějících indexů, starších dat bez nových polí a přihlášení firmy po aktualizaci.
+
+### Opraveno
+- Výběr ve filtrech faktur se na širokém displeji roztahoval do výšky.
+
 ## [0.6.0] – 2026-12-16 · Etapa 6 – Rozšířené funkce
 
 ### Přidáno

@@ -226,6 +226,7 @@ export const MENU_ITEMS: { id: string; label: string; perm?: string; module?: st
   { id: 'statistics', label: 'Statistiky', perm: 'statistics:view' },
   { id: 'offers', label: 'Produkty a nabídky', module: 'partner_offers' },
   { id: 'support', label: 'Podpora' },
+  { id: 'subscription', label: 'Předplatné', perm: 'settings:view' },
   { id: 'settings', label: 'Nastavení', perm: 'settings:view' },
 ];
 

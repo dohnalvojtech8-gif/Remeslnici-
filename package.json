@@ -1,7 +1,7 @@
 {
   "name": "remeslnici-platform",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.7.0",
   "description": "Multi-tenant SaaS platforma pro řemeslníky a stavební firmy",
   "workspaces": ["server", "web"],
   "scripts": {

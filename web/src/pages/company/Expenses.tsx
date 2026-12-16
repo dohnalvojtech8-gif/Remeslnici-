@@ -3,6 +3,7 @@ import { Alert, Badge, DataTable, Field, Loading, Modal, PageHead, Tabs, useToas
 import { api, download, errorText, upload } from '../../lib/api';
 import { useCompany } from '../../lib/company';
 import { date, dateTime, money } from '../../lib/format';
+import { mergeSuggestion, useReceiptAi } from '../../lib/receipt';
 import { isoDay, type Project } from '../../lib/projects';
 import { useApi } from '../../lib/useApi';
 
@@ -77,6 +78,12 @@ export function ExpenseModal({ e, onClose, onChanged, onDone }: { e: Partial<Exp
   const [clientId] = useState(() => `exp-${crypto.randomUUID()}`);
   const files = useApi<{ items: { id: string; name: string; url: string; contentType: string }[] }>(cur.id ? `/company/files?kind=expense&id=${cur.id}` : null);
   const input = useRef<HTMLInputElement>(null);
+  const ai = useReceiptAi();
+  const readReceipt = async (file: File | undefined) => {
+    if (!file || !editable) return;
+    const sug = await ai.read(file);
+    if (sug) setF((cur) => mergeSuggestion(cur, sug, new Date().toISOString().slice(0, 10)));
+  };
 
   const body = () => ({ date: f.date, amount: Number(f.amount), vatRate: f.vatRate ? Number(f.vatRate) : null, category: f.category, supplier: f.supplier || null, description: f.description, paymentMethod: f.paymentMethod, projectId: f.projectId || null });
   const run = async (fn: () => Promise<unknown>, msg?: string, close = false) => {
@@ -127,13 +134,17 @@ export function ExpenseModal({ e, onClose, onChanged, onDone }: { e: Partial<Exp
           <>
             <input ref={input} type="file" hidden accept="image/*,application/pdf" capture="environment" multiple onChange={async (x) => {
               const list = Array.from(x.target.files ?? []);
+              x.target.value = '';
+              if (!pending.length && !files.data?.items.length) void readReceipt(list[0]);
               if (isNew) setPending([...pending, ...list]);
               else await run(async () => { for (const file of list) await upload(`/company/files?kind=expense&id=${cur.id}&category=receipt`, file); await files.reload(); }, 'Účtenka nahrána');
             }} />
-            <button type="button" className="btn secondary small" onClick={() => input.current?.click()}>Vyfotit / přidat účtenku</button>
+            <button type="button" className="btn secondary small" onClick={() => input.current?.click()}>{ai.available && editable ? 'Vyfotit účtenku a vyčíst údaje' : 'Vyfotit / přidat účtenku'}</button>
           </>
         )}
       </div>
+      {ai.state === 'reading' && <p className="small muted" aria-live="polite">Čtu údaje z účtenky…</p>}
+      {ai.message && <Alert kind={ai.state === 'done' ? 'ok' : 'warn'}>{ai.message}</Alert>}
       {cur.history && cur.history.length > 0 && (
         <>
           <h3 className="form-sub">Průběh</h3>

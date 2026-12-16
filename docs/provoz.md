@@ -5,7 +5,9 @@
 - kontrolu expirací a upomínky předplatného,
 - kontrolu zdraví (`runHealthCheck`) – výpadek DB a překročené limity zapíše do systémových událostí a pošle výstrahu e-mailem (nejvýše 1× za hodinu pro každou kontrolu),
 - automatizace firem (`runAutomations`) – idempotentní díky unikátnímu klíči v kolekci `automationRuns`,
-- denní zálohu (`scheduledBackup`), pokud není `BACKUP_SCHEDULE=off`.
+- denní zálohu (`scheduledBackup`), pokud není `BACKUP_SCHEDULE=off`,
+- automatickou obnovu předplatného (`runAutoRenewal`),
+- smazání dat po retenci (`purgeExpiredTenants`).
 
 Při běhu více instancí jsou upomínky, automatizace i výstrahy chráněné unikátními klíči, takže se neodešlou dvakrát.
 
@@ -28,3 +30,30 @@ Metriky požadavků se drží v paměti procesu (posledních 120 minut) – po r
 
 ## Funkční přepínače
 Kolekce `featureFlags`, jeden dokument na modul. Bez dokumentu platí konfigurace pronájmu. Vyhodnocení: výjimka pro firmu → modul v pronájmu → globální vypnutí → omezení tarifem → postupné nasazení (deterministický hash `modul:tenantId`).
+
+## API klíče a integrační API
+- Superadmin → **API klíče** vydá klíč pro konkrétní firmu s rozsahem (`projects:read`, `attendance:read`, `invoices:read`, `expenses:read`) a platností. Klíč (`rk_…`) se zobrazí jen jednou, v databázi je jen HMAC otisk (`TOKEN_PEPPER`).
+- Volání: `Authorization: Bearer rk_…` na `GET /api/v1/integration/{projects,attendance,invoices,expenses}`; parametry `from`, `to` (max. 1 rok), `limit` (max. 1000) a `after` (stránkování, vrací `next`).
+- Klíč neprojde, pokud je zneplatněný, vypršelý, firma není aktivní nebo je modul firmy vypnutý.
+
+## Servisní odstávky a verze
+- Superadmin → **Servis a odstávky**: odstávka max. 48 h, volitelně e-mail všem aktivním firmám (idempotentní). Banner se firmám zobrazuje 7 dní předem (`GET /api/v1/public/maintenance`).
+- Režim „jen čtení“: firemní API odmítá změny kódem `503 MAINTENANCE` (kromě podpory). Zaměstnanecká aplikace 503 ukládá do offline fronty.
+- Postup aktualizace: naplánovat odstávku → nasadit novou verzi (spustí se `ensureIndexes`, migrace jsou idempotentní) → ověřit `GET /api/v1/health` → zrušit odstávku, pokud skončila dřív.
+- Historie nasazení: záznam při každém startu s novou verzí (`APP_VERSION` nebo `package.json`) nebo commitem (`GIT_SHA`, `RENDER_GIT_COMMIT`, `SOURCE_VERSION`).
+
+## Retence a smazání dat
+Ukončený pronájem drží data `RETENTION_DAYS` (výchozí 90). Plánovač pak smaže provozní data firmy, soubory, přihlášení, e-mailový log a API klíče a anonymizuje kontakt. Zachová předplatné, platby, historii předplatného, licence a audit. Smazání je nevratné; zálohy se rotují do 14 dnů. Ruční spuštění: Servis → Mazání dat po retenci → Spustit nyní.
+
+## Platby a automatická obnova
+- Adaptér `server/src/services/payments.ts`: rozhraní `PaymentProvider` (`checkout`, volitelně `parseWebhook`), registr `registerProvider`, výběr `PAYMENT_PROVIDER`.
+- Výchozí `bank_transfer`: QR platba (SPAYD) na `PLATFORM_IBAN`, variabilní symbol RRMM + 6 číslic (unikátní index). Párování převodů zatím ručně (detail firmy → Platby → Označit jako zaplacené).
+- Napojení brány (GoPay, Comgate, Stripe…): nová implementace `PaymentProvider` + přístupy v proměnných prostředí; notifikace na `POST /api/v1/payments/webhook/<id>` (bez CSRF, ověření podpisu v adaptéru, opakovaná notifikace nic nezmění).
+- Obnova: plánovač `RENEWAL_LEAD_DAYS` (výchozí 14) dní před koncem vystaví platbu u předplatných s `autoRenew` (jedna na období – unikátní index) a pošle šablonu `renewal_payment`. Úhrada obnovovací platby prodlouží předplatné do konce zaplaceného období.
+
+## Vyčtení účtenek
+S `ANTHROPIC_API_KEY` posílá aplikace fotku nebo PDF účtenky na `POST /api/v1/company/receipts/extract` (max. 10 MB). Soubor se nikam neukládá, model (`AI_MODEL`, výchozí `claude-opus-5-5`) vrátí návrh, server hodnoty ověří (datum, částka, sazba DPH, IČO). Bez klíče vrací 501 a formulář se vyplňuje ručně.
+
+## Účetní exporty
+- ISDOC 6.0.2: Finance → Faktury → detail → Stáhnout ISDOC (jen vystavené, ne stornované).
+- POHODA: Finance → Faktury → Export Pohoda (XML `dataPack` vydaných faktur za období; sazby 21 % = `high`, 12 % = `low`).

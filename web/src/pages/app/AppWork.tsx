@@ -4,6 +4,7 @@ import { errorText } from '../../lib/api';
 import { useCompany } from '../../lib/company';
 import { sendOrQueue, useCachedApi, useOfflineQueue } from '../../lib/offline';
 import { toInputDate } from '../../lib/format';
+import { mergeSuggestion, useReceiptAi } from '../../lib/receipt';
 import { Alert, Field, useToast } from '../../components/ui';
 import { VoiceNote } from '../../components/VoiceNote';
 import { CATEGORY, PAYMENT } from '../company/Expenses';
@@ -138,6 +139,14 @@ function ExpenseForm({ projects, projectId, onDone }: P) {
   const [photos, setPhotos] = useState<File[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const s = useSubmit(onDone);
+  const ai = useReceiptAi();
+  const pick = async (list: File[]) => {
+    setPhotos((p) => [...p, ...list]);
+    if (!photos.length && list[0]) {
+      const sug = await ai.read(list[0]);
+      if (sug) setF((cur) => mergeSuggestion(cur, sug, toInputDate(new Date())));
+    }
+  };
   return (
     <form className="app-card app-form" onSubmit={(e) => {
       e.preventDefault();
@@ -146,8 +155,10 @@ function ExpenseForm({ projects, projectId, onDone }: P) {
         projectId: f.projectId || null, date: f.date, amount, category: f.category, description: f.description, supplier: f.supplier || null, paymentMethod: f.paymentMethod, submit: true,
       }, `Výdaj ${f.description} (${f.amount} Kč)`, photos.length ? { files: photos, url: '/company/files?kind=expense&id={id}&category=receipt' } : undefined), 'Výdaj odeslán ke schválení');
     }}>
-      <input ref={input} type="file" accept="image/*,application/pdf" capture="environment" hidden multiple onChange={(e) => { setPhotos([...photos, ...Array.from(e.target.files ?? [])]); e.target.value = ''; }} />
-      <button type="button" className="btn secondary huge block" onClick={() => input.current?.click()}>{photos.length ? `Účtenky: ${photos.length} – přidat další` : 'Vyfotit účtenku'}</button>
+      <input ref={input} type="file" accept="image/*,application/pdf" capture="environment" hidden multiple onChange={(e) => { void pick(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+      <button type="button" className="btn secondary huge block" onClick={() => input.current?.click()}>{photos.length ? `Účtenky: ${photos.length} – přidat další` : ai.available ? 'Vyfotit účtenku (údaje se vyplní samy)' : 'Vyfotit účtenku'}</button>
+      {ai.state === 'reading' && <div className="app-hint" aria-live="polite">Čtu údaje z účtenky…</div>}
+      {ai.message && <Alert kind={ai.state === 'done' ? 'ok' : 'warn'}>{ai.message}</Alert>}
       {photos.length > 0 && <div className="app-thumbs">{photos.map((p, i) => <span key={i}>{p.name} <button type="button" className="link-btn" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>odebrat</button></span>)}</div>}
       <div className="app-two">
         <Field label="Částka (Kč)"><input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required pattern="[0-9 ]+([.,][0-9]{1,2})?" /></Field>

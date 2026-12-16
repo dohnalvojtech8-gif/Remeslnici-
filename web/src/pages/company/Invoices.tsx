@@ -51,6 +51,7 @@ export function InvoicesTab({ projectId }: { projectId?: string }) {
         </div>
         <div className="actions">
           {data?.can.export && <button className="btn secondary" onClick={() => download('GET', `/company/invoices-export?from=${from}&to=${toInputDate(now)}`, `faktury-${now.getFullYear()}.csv`).catch((e) => toast(errorText(e), 'error'))}>Export CSV (letos)</button>}
+          {data?.can.export && <button className="btn secondary" title="XML pro import vydaných faktur do účetnictví POHODA" onClick={() => download('GET', `/company/accounting-export?format=pohoda&from=${from}&to=${toInputDate(now)}`, `pohoda-faktury-${now.getFullYear()}.xml`).catch((e) => toast(errorText(e), 'error'))}>Export Pohoda (letos)</button>}
           {data?.can.create && <button className="btn" onClick={() => setOpen({ projectId: projectId ?? null })}>Nová faktura</button>}
         </div>
       </div>
@@ -172,7 +173,7 @@ function InvoiceModal({ inv, canEdit, onClose, onChanged }: { inv: Partial<Invoi
 
       {!isNew && inv.status !== 'draft' && (
         <>
-          <div className="modal-actions"><button className="btn secondary" onClick={() => download('GET', `/company/invoices/${inv.id}/pdf`, `faktura-${inv.number}.pdf`).catch((e) => toast(errorText(e), 'error'))}>Stáhnout PDF</button></div>
+          <div className="modal-actions"><button className="btn secondary" onClick={() => download('GET', `/company/invoices/${inv.id}/pdf`, `faktura-${inv.number}.pdf`).catch((e) => toast(errorText(e), 'error'))}>Stáhnout PDF</button>{inv.status !== 'cancelled' && <button className="btn secondary" title="Elektronická faktura ISDOC – import do většiny českých účetních programů" onClick={() => download('GET', `/company/invoices/${inv.id}/isdoc`, `faktura-${inv.number}.isdoc`).catch((e) => toast(errorText(e), 'error'))}>Stáhnout ISDOC</button>}</div>
           <h3 className="form-sub">Platby</h3>
           {!inv.payments!.length ? <p className="small muted">Zatím žádná platba.</p> : inv.payments!.map((p) => <div key={p.id} className="kv-line"><span>{date(p.at)} · {METHOD[p.method]}{p.note ? ` · ${p.note}` : ''} <span className="muted">({p.byName})</span></span><strong>{money(p.amount)}</strong></div>)}
           {inv.status === 'issued' && canEdit && (

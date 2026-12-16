@@ -1,3 +1,4 @@
+import { MaintenanceBanner } from './MaintenanceBanner';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { api } from '../lib/api';
@@ -17,6 +18,7 @@ export const SCREEN_ROUTE: Record<string, string> = {
   statistics: '/firma/statistiky',
   offers: '/firma/nabidky',
   support: '/firma/podpora',
+  subscription: '/firma/predplatne',
   settings: '/firma/nastaveni',
 };
 
@@ -67,9 +69,10 @@ export function CompanyLayout() {
           <button className="btn secondary small menu-toggle" onClick={() => setOpen(!open)} aria-label="Menu">Menu</button>
           <strong className="hide-sm">{me.tenant.companyName}</strong>
           <div className="spacer" />
-          <span className="small muted hide-sm">Předplatné do {me.subscription ? new Date(me.subscription.expiresAt).toLocaleDateString('cs-CZ') : '—'}</span>
+          {me.permissions.includes('settings:view') ? <NavLink className="small muted hide-sm" to="/firma/predplatne">Předplatné do {me.subscription ? new Date(me.subscription.expiresAt).toLocaleDateString('cs-CZ') : '—'}</NavLink> : <span className="small muted hide-sm">Předplatné do {me.subscription ? new Date(me.subscription.expiresAt).toLocaleDateString('cs-CZ') : '—'}</span>}
           <Notifications initialUnread={me.unreadNotifications} />
         </div>
+        <MaintenanceBanner />
         <main className="content">
           <Outlet />
         </main>

@@ -16,6 +16,8 @@ const NAV = [
   { to: '/admin/prepinace', label: 'Funkční přepínače' },
   { to: '/admin/monitoring', label: 'Technický monitoring' },
   { to: '/admin/zalohy', label: 'Zálohy' },
+  { to: '/admin/servis', label: 'Servis a odstávky' },
+  { to: '/admin/api-klice', label: 'API klíče' },
   { to: '/admin/audit', label: 'Audit' },
   { to: '/admin/nastaveni', label: 'Nastavení' },
 ];

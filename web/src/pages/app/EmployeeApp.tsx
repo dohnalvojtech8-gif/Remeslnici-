@@ -1,3 +1,4 @@
+import { MaintenanceBanner } from '../../components/MaintenanceBanner';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router';
 import { api, errorText } from '../../lib/api';
@@ -54,6 +55,7 @@ function AppShell() {
         </div>
         <NetBadge online={q.online} pending={q.pending} failed={q.failed.length} />
       </header>
+      {q.online && <MaintenanceBanner app />}
       {!q.online && <div className="app-offline">Bez signálu – zápisy se uloží v telefonu a odešlou se samy, jakmile bude spojení.</div>}
       <main className="app-main">
         <Routes>
