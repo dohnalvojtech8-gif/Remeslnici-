@@ -177,7 +177,8 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .mobile-list .item strong { font-size: 15px; }
 
 .kv { display: grid; grid-template-columns: 170px 1fr; border-top: var(--line); }
-.kv > div { padding: 9px 0; border-bottom: var(--line); }
+.kv > div { padding: 9px 0; border-bottom: var(--line); min-width: 0; overflow-wrap: anywhere; }
+aside .kv { grid-template-columns: 130px minmax(0, 1fr); }
 .kv > div:nth-child(odd) { color: var(--muted); font-size: 13px; }
 
 .timeline { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--grey); }

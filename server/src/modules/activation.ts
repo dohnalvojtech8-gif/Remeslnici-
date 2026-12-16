@@ -7,6 +7,7 @@ import { audit } from '../lib/audit.js';
 import { hashPassword, randomDigits, safeEqual, tokenHash } from '../lib/crypto.js';
 import { badRequest, HttpError } from '../lib/errors.js';
 import { appendHistory } from '../lib/history.js';
+import { recordLoginSuccess } from '../lib/login.js';
 import { sendTemplate } from '../lib/mailer.js';
 import { parse, zEmail, zPassword } from '../lib/validate.js';
 import { createSession } from '../middleware/auth.js';
@@ -165,6 +166,7 @@ activationRouter.post('/complete', async (req, res) => {
     { ...(await tenantVars(tenant)), ownerName: `${b.firstName} ${b.lastName}`, loginUrl: `${config.appUrl}/firma/prihlaseni` },
     { tenantId: tenant._id, idempotencyKey: `activation_confirmed:${tenant._id}` },
   );
+  await recordLoginSuccess('user', { _id: userId, email: b.email, tenantId: tenant._id }, req);
   await createSession(res, req, 'user', userId, { tenantId: tenant._id });
   res.status(201).json({ tenantId: tenant._id, companyName: tenant.companyName });
 });
