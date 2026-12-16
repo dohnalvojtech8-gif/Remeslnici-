@@ -59,6 +59,8 @@ export interface TenantUser {
   lockedUntil?: Date | null;
   createdAt: Date;
   lastLoginAt?: Date | null;
+  /** Nákladová sazba práce Kč/h (finance; není součástí veřejného profilu). */
+  hourlyCost?: number | null;
 }
 
 export interface Session {
@@ -152,6 +154,8 @@ export interface Tenant {
   /** Individuální intervaly upomínek (dny před expirací), jinak globální. */
   reminderOffsets?: number[] | null;
   companyConfig?: CompanyConfig | null;
+  /** Fakturační údaje firmy (Etapa 5). */
+  billing?: BillingSettings | null;
   createdAt: Date;
   updatedAt: Date;
   activatedAt?: Date | null;
@@ -659,6 +663,53 @@ export interface Expense {
   status: ExpenseStatus;
   history: { at: Date; by: string; byName: string; from: ExpenseStatus | null; to: ExpenseStatus; note?: string | null }[];
   clientId?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// ---------------------------------------------------------------- Etapa 5: finance a faktury
+
+export type VatRate = 0 | 12 | 21;
+export interface InvoiceItem { text: string; qty: number; unit: string; unitPrice: number; vatRate: VatRate }
+export interface InvoiceTotals { base: number; vat: number; total: number; byRate: { rate: VatRate; base: number; vat: number }[] }
+export type InvoiceStatus = 'draft' | 'issued' | 'paid' | 'cancelled';
+export interface InvoicePayment { id: string; at: Date; amount: number; method: 'transfer' | 'cash' | 'card'; note?: string | null; by: string; byName: string }
+export interface BillingSettings {
+  bankAccount?: string | null;
+  iban?: string | null;
+  vatPayer: boolean;
+  /** Splatnost faktur ve dnech. */
+  dueDays: number;
+  /** Předpona číselné řady (např. „FV“). */
+  numberPrefix?: string | null;
+  invoiceNote?: string | null;
+  /** Výchozí nákladová sazba práce (Kč/h), pokud zaměstnanec nemá vlastní. */
+  defaultHourlyCost?: number | null;
+}
+export interface Invoice {
+  _id?: ObjectId;
+  tenantId: string;
+  /** Číslo přidělené při vystavení (koncept nemá číslo). */
+  number: string | null;
+  variableSymbol: string | null;
+  status: InvoiceStatus;
+  customer: { name: string; ico?: string | null; dic?: string | null; address?: string | null; email?: string | null };
+  projectId?: ObjectId | null;
+  issueDate: Date;
+  taxableDate: Date;
+  dueDate: Date;
+  items: InvoiceItem[];
+  vatPayer: boolean;
+  totals: InvoiceTotals;
+  payments: InvoicePayment[];
+  paid: number;
+  paidAt?: Date | null;
+  note?: string | null;
+  /** Údaje dodavatele zafixované při vystavení. */
+  supplier?: { name: string; ico: string; dic?: string | null; address: string; bankAccount?: string | null; iban?: string | null } | null;
+  cancelReason?: string | null;
+  history: { at: Date; by: string; byName: string; action: string; note?: string | null }[];
+  createdBy: string;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -309,7 +309,7 @@ export function csv(rows: (string | number | null | undefined)[][]) {
   const esc = (v: string | number | null | undefined) => {
     const s = v == null ? '' : String(v);
     // Ochrana proti CSV/formula injection v Excelu.
-    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    const safe = typeof v === 'string' && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
     return /[";\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   return '﻿' + rows.map((r) => r.map(esc).join(';')).join('\r\n');

@@ -55,7 +55,7 @@ export const col = {
 export const TENANT_COLLECTIONS = [
   'users', 'subscriptions', 'payments', 'roles', 'invitations',
   'files', 'projects', 'projectAssignments', 'tasks', 'leaves', 'notifications', 'documents',
-  'attendance', 'workLogs', 'voiceEntries', 'materials', 'materialMovements', 'expenses', 'invoices', 'syncOps',
+  'attendance', 'workLogs', 'voiceEntries', 'materials', 'materialMovements', 'expenses', 'invoices', 'syncOps', 'counters',
 ] as const;
 export type TenantCollectionName = (typeof TENANT_COLLECTIONS)[number];
 
@@ -108,6 +108,9 @@ async function ensureIndexes(d: Db) {
   // Migrace: e-mail uživatele je volitelný (zaměstnanec bez účtu) → částečný unikátní index.
   const userIdx = await d.collection('users').indexes().catch(() => []);
   if (userIdx.some((i) => i.name === 'email_1')) await d.collection('users').dropIndex('email_1');
+  // Migrace: číslo faktury je unikátní jen pro vystavené (koncepty číslo nemají).
+  const invIdx = await d.collection('invoices').indexes().catch(() => []);
+  if (invIdx.some((i) => i.name === 'tenantId_1_number_1')) await d.collection('invoices').dropIndex('tenantId_1_number_1');
   await d.collection('users').createIndex({ email: 1 }, { name: 'email_unique', unique: true, partialFilterExpression: { email: { $type: 'string' } } });
   await Promise.all([
     d.collection('admins').createIndex({ email: 1 }, { unique: true }),
@@ -153,7 +156,8 @@ async function ensureIndexes(d: Db) {
     d.collection('materialMovements').createIndex({ tenantId: 1, projectId: 1, date: -1 }),
     d.collection('materialMovements').createIndex({ tenantId: 1, clientId: 1 }, { unique: true, partialFilterExpression: { clientId: { $type: 'string' } } }),
     d.collection('expenses').createIndex({ tenantId: 1, status: 1, date: -1 }),
-    d.collection('invoices').createIndex({ tenantId: 1, number: 1 }, { unique: true }),
+    d.collection('invoices').createIndex({ tenantId: 1, number: 1 }, { name: 'invoice_number_unique', unique: true, partialFilterExpression: { number: { $type: 'string' } } }),
+    d.collection('invoices').createIndex({ tenantId: 1, status: 1, issueDate: -1 }),
     d.collection('syncOps').createIndex({ tenantId: 1, clientId: 1 }, { unique: true }),
     d.collection('invitations').createIndex({ tokenHash: 1 }, { unique: true }),
     d.collection('invitations').createIndex({ tenantId: 1, userId: 1 }),

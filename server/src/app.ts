@@ -20,6 +20,8 @@ import { projectsRouter } from './modules/projects.js';
 import { attendanceRouter } from './modules/attendance.js';
 import { expensesRouter } from './modules/expenses.js';
 import { materialsRouter } from './modules/materials.js';
+import { invoicesRouter } from './modules/invoices.js';
+import { financeRouter } from './modules/finance.js';
 import { worklogsRouter } from './modules/worklogs.js';
 import { requireTenantUser } from './middleware/auth.js';
 import { dashboardRouter } from './modules/dashboard.js';
@@ -89,7 +91,7 @@ export function createApp() {
   v1.use('/auth/password-reset', authLimiter);
   v1.use('/auth', userAuthRouter);
   v1.use('/invitations', authLimiter, invitationRouter);
-  v1.use('/company', requireTenantUser, companyRouter, teamRouter, filesRouter, projectsRouter, planningRouter, attendanceRouter, materialsRouter, expensesRouter, worklogsRouter);
+  v1.use('/company', requireTenantUser, companyRouter, teamRouter, filesRouter, projectsRouter, planningRouter, attendanceRouter, materialsRouter, expensesRouter, worklogsRouter, invoicesRouter, financeRouter);
 
   app.use('/api/v1', v1);
   app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Neznámý endpoint' } }));
