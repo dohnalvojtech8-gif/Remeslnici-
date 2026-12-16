@@ -1,9 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Alert, Loading, PageHead, useToast } from '../../components/ui';
 import { api, errorText } from '../../lib/api';
 import { date, dateTime, daysUntil, money, STATUS_LABEL } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
+import { useAdmin } from '../../lib/adminAuth';
+import { Ic } from '../../components/AdminLayout';
 
 interface Dash {
   periodDays: number;
@@ -106,6 +108,129 @@ function StatusBar({ t }: { t: Dash['tenants'] }) {
   );
 }
 
+/** Plynulé napočítání čísla (respektuje prefers-reduced-motion). */
+function useCountUp(target: number, ms = 1300) {
+  const [v, setV] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setV(target);
+    let raf = 0;
+    const start = from.current;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      const val = start + (target - start) * (1 - Math.pow(1 - k, 4));
+      setV(val);
+      from.current = val;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
+
+function Kpi({ cls, label, icon, value, fmt, note, noteCls, to }: { cls: string; label: string; icon: string; value: number; fmt: (n: number) => string; note: string; noteCls?: string; to: string }) {
+  const v = useCountUp(value);
+  return (
+    <Link to={to} className={`bcard kpi ${cls}`}>
+      <span className="l">{label}<span className="ki"><Ic n={icon} s={18} /></span></span>
+      <span className="big num">{fmt(v)}</span>
+      <span className={`d ${noteCls ?? ''}`}>{note}</span>
+    </Link>
+  );
+}
+
+function Ring({ pct, big, small }: { pct: number; big: string; small: string }) {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setP(pct)));
+    return () => cancelAnimationFrame(id);
+  }, [pct]);
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 150 150"><circle className="bg" cx="75" cy="75" r="60" /><circle className="fg" cx="75" cy="75" r="60" pathLength={1} style={{ strokeDashoffset: 1 - p }} /></svg>
+      <div><b className="num">{big}</b><span>{small}</span></div>
+    </div>
+  );
+}
+
+const ACT_ICON = (a: string) => (a.startsWith('payment') ? 'money' : a.startsWith('license') || a.startsWith('install') ? 'key' : a.startsWith('subscription') ? 'rec' : a.startsWith('admin') ? 'shield' : a.startsWith('bulk') || a.startsWith('email') ? 'mail' : a.startsWith('tenant') ? 'bld' : 'check');
+const ACT_TONE = (a: string) => (a.includes('unpaid') || a.includes('suspend') || a.includes('terminat') ? 'er' : a.includes('expire') || a.includes('reminder') || a.includes('shorten') ? 'wa' : a.includes('paid') || a.includes('activated') || a.includes('extended') || a.includes('restored') ? 'ok' : 'ac');
+function ago(iso: string) {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'právě teď';
+  if (m < 60) return `před ${m} min`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `před ${h} h`;
+  return date(iso);
+}
+
+/** Horní mozaika „Bento“: pozdrav se stavem platformy, čtyři barevné dlaždice a živý záznam. */
+function Bento({ d, name }: { d: Dash; name: string }) {
+  const h = new Date().getHours();
+  const hello = h < 10 ? 'Dobré ráno' : h < 18 ? 'Dobrý den' : 'Dobrý večer';
+  const first = name.split(' ')[0];
+  const ok = d.platform.api === 'ok' && d.platform.database === 'ok';
+  const int = (n: number) => Math.round(n).toLocaleString('cs-CZ');
+  const pct = d.tenants.total ? d.tenants.active / d.tenants.total : 0;
+  const seen = useRef<Set<string>>(new Set());
+  const first0 = useRef(true);
+  const feed = d.activity.slice(0, 7);
+  const isNew = (k: string) => !first0.current && !seen.current.has(k);
+  useEffect(() => {
+    feed.forEach((a) => seen.current.add(a.at + a.action));
+    first0.current = false;
+  });
+  const parts: string[] = [];
+  if (d.tenants.expiringSoon) parts.push(`${d.tenants.expiringSoon} ${d.tenants.expiringSoon === 1 ? 'pronájem vyprší' : 'pronájmů vyprší'} do 14 dní`);
+  if (d.unpaid.count) parts.push(`${d.unpaid.count} ${d.unpaid.count === 1 ? 'platba čeká' : 'plateb čeká'} na úhradu`);
+  if (d.tenants.pendingActivation) parts.push(`${d.tenants.pendingActivation} čeká na aktivaci`);
+  return (
+    <div className="bento-grid">
+      <section className="bcard hero a-hero">
+        <div>
+          <span className="gr">{hello}, {first}</span>
+          <h2>
+            {ok ? 'Platforma běží.' : 'Pozor, provoz hlásí problém.'}{' '}
+            {parts.length ? <em>{parts.join(' a ')}.</em> : <em>Vše je v pořádku, nic nehoří.</em>}
+          </h2>
+          <p className="mut">{d.tenants.active} aktivních firem z {d.tenants.total} · DB {d.platform.dbLatencyMs} ms · verze {d.platform.version}</p>
+          <div className="acts">
+            <Link className="btn" to="/admin/pronajmy/novy"><Ic n="plus" s={18} />Nový pronájem</Link>
+            <Link className="btn2" to={d.unpaid.count ? '/admin/pronajmy?unpaid=1' : '/admin/pronajmy'}>{d.unpaid.count ? 'Neuhrazené platby' : 'Zobrazit pronájmy'}</Link>
+          </div>
+        </div>
+        <Ring pct={pct} big={`${Math.round(pct * 100)} %`} small="firem aktivních" />
+      </section>
+      <Kpi cls="a-k1" label="Aktivní pronájmy" icon="bld" value={d.tenants.active} fmt={int} note={`z ${d.tenants.total} celkem`} to="/admin/pronajmy" />
+      <Kpi cls="a-k2" label="Měsíční příjmy" icon="money" value={d.revenue.mrr} fmt={(n) => money(Math.round(n))} note={`ročně ${money(d.revenue.arr)}`} to="/admin/predplatna" />
+      <Kpi cls="a-k3" label="Vyprší do 14 dní" icon="clock" value={d.tenants.expiringSoon} fmt={int} note={d.unpaid.count ? `${d.unpaid.count} neuhrazených plateb` : 'žádné dluhy'} to="/admin/pronajmy" />
+      <Kpi cls="a-k4" label="Lidé ve firmách" icon="users" value={d.employees} fmt={int} note="aktivních účtů" to="/admin/pronajmy" />
+      <section className="bcard a-fd">
+        <h3>Živě <small><span className="live" />aktualizuje se samo</small></h3>
+        {feed.length ? (
+          <div className="feed">
+            {feed.map((a) => {
+              const k = a.at + a.action;
+              return (
+                <div key={k} className={`ev tone-${ACT_TONE(a.action)} ${isNew(k) ? 'new' : ''}`}>
+                  <span className="e"><Ic n={ACT_ICON(a.action)} s={17} /></span>
+                  <div>
+                    <b>{actionLabel(a.action)}</b>
+                    <small>{a.tenantId ? <Link to={`/admin/pronajmy/${a.tenantId}`}>{a.tenantId}</Link> : a.actor}</small>
+                  </div>
+                  <time>{ago(a.at)}</time>
+                </div>
+              );
+            })}
+          </div>
+        ) : <p className="mut">Zatím žádná aktivita. Jakmile se něco stane, objeví se to tady.</p>}
+      </section>
+    </div>
+  );
+}
+
 function fmtUptime(s: number) {
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
@@ -115,10 +240,16 @@ function fmtUptime(s: number) {
 
 export function Dashboard() {
   const toast = useToast();
+  const { admin } = useAdmin();
   const [layout, setLayout] = useState<Layout | null>(null);
   const [edit, setEdit] = useState(false);
   const period = layout?.periodDays ?? 30;
-  const { data, error, loading } = useApi<Dash>(layout ? `/admin/dashboard?periodDays=${period}` : null);
+  const { data, error, loading, reload } = useApi<Dash>(layout ? `/admin/dashboard?periodDays=${period}` : null);
+  // Živá data: přehled se tiše obnovuje každých 20 s (jen když je karta vidět).
+  useEffect(() => {
+    const id = window.setInterval(() => { if (!document.hidden) void reload(); }, 20_000);
+    return () => window.clearInterval(id);
+  }, [reload]);
 
   useEffect(() => {
     api.get<Layout>('/admin/auth/dashboard-layout').then(setLayout).catch(() => setLayout({ periodDays: 30, widgets: [] }));
@@ -220,8 +351,8 @@ export function Dashboard() {
   return (
     <>
       <PageHead
-        eyebrow="01 · Přehled platformy"
-        title="Řídicí centrum"
+        eyebrow={new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' })}
+        title="Přehled platformy"
         actions={
           <>
             <select aria-label="Období" value={period} onChange={(e) => layout && void save({ ...layout, periodDays: Number(e.target.value) })} style={{ width: 'auto' }}>
@@ -236,10 +367,11 @@ export function Dashboard() {
       />
       {error && <Alert kind="error">{error}</Alert>}
       {(loading || !layout) && !data && <Loading />}
+      {data && <Bento d={data} name={admin?.name ?? ''} />}
       {data && layout && (
         <div className="widgets">
           {layout.widgets.map((w, i) =>
-            w.hidden && !edit ? null : (
+            (w.hidden && !edit) || (w.id === 'activity' && !edit) ? null : (
               <div key={w.id} className={`widget ${w.size}`} style={w.hidden ? { opacity: 0.45 } : undefined}>
                 <div className="widget-head">
                   <span className="n">{String(i + 1).padStart(2, '0')}</span>
