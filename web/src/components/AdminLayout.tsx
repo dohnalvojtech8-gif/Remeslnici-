@@ -4,22 +4,40 @@ import { api } from '../lib/api';
 import { useAdmin } from '../lib/adminAuth';
 import { STATUS_LABEL } from '../lib/format';
 
-const NAV = [
-  { to: '/admin', label: 'Přehled', end: true },
-  { to: '/admin/pronajmy', label: 'Pronájmy' },
-  { to: '/admin/predplatna', label: 'Předplatná' },
-  { to: '/admin/licence', label: 'Licence' },
-  { to: '/admin/podpora', label: 'Live podpora' },
-  { to: '/admin/hromadne', label: 'Hromadná komunikace' },
-  { to: '/admin/sablony', label: 'E-mailové šablony' },
-  { to: '/admin/nabidky', label: 'Nabídky partnerů' },
-  { to: '/admin/prepinace', label: 'Funkční přepínače' },
-  { to: '/admin/monitoring', label: 'Technický monitoring' },
-  { to: '/admin/zalohy', label: 'Zálohy' },
-  { to: '/admin/servis', label: 'Servis a odstávky' },
-  { to: '/admin/api-klice', label: 'API klíče' },
-  { to: '/admin/audit', label: 'Audit' },
-  { to: '/admin/nastaveni', label: 'Nastavení' },
+const NAV_GROUPS: { title: string; tone: string; items: { to: string; label: string; end?: boolean }[] }[] = [
+  {
+    title: 'Obchod',
+    tone: 'forest',
+    items: [
+      { to: '/admin', label: 'Přehled', end: true },
+      { to: '/admin/pronajmy', label: 'Pronájmy' },
+      { to: '/admin/predplatna', label: 'Předplatná' },
+      { to: '/admin/licence', label: 'Licence' },
+    ],
+  },
+  {
+    title: 'Komunikace a provoz',
+    tone: 'copper',
+    items: [
+      { to: '/admin/podpora', label: 'Live podpora' },
+      { to: '/admin/hromadne', label: 'Hromadná komunikace' },
+      { to: '/admin/prepinace', label: 'Funkční přepínače' },
+      { to: '/admin/sablony', label: 'E-mailové šablony' },
+      { to: '/admin/nabidky', label: 'Nabídky partnerů' },
+    ],
+  },
+  {
+    title: 'Technika',
+    tone: 'slate',
+    items: [
+      { to: '/admin/monitoring', label: 'Technický monitoring' },
+      { to: '/admin/servis', label: 'Servis a odstávky' },
+      { to: '/admin/zalohy', label: 'Zálohy systému' },
+      { to: '/admin/audit', label: 'Audit' },
+      { to: '/admin/api-klice', label: 'API klíče' },
+      { to: '/admin/nastaveni', label: 'Nastavení' },
+    ],
+  },
 ];
 
 interface SearchRes {
@@ -80,24 +98,32 @@ export function AdminLayout() {
   if (!admin) return <Navigate to="/admin/prihlaseni" replace state={{ from: loc.pathname }} />;
   if (admin.mfaSetupRequired) return <Navigate to="/admin/2fa" replace />;
   return (
-    <div className={`shell ${open ? 'nav-open' : ''}`}>
+    <div className={`shell admin ${open ? 'nav-open' : ''}`}>
       <aside className="sidebar" aria-label="Hlavní navigace">
         <div className="brand">
           <div className="brand-mark">ŘEMESLNÍCI</div>
           <div className="brand-sub">CONTROL CENTER</div>
         </div>
         <nav className="nav">
-          {NAV.map((n, i) => (
-            <NavLink key={n.to} to={n.to} end={n.end}>
-              <span className="idx">{String(i + 1).padStart(2, '0')}</span>
-              <span>{n.label}</span>
-            </NavLink>
+          {NAV_GROUPS.map((g) => (
+            <div key={g.title} className={`nav-group tone-${g.tone}`}>
+              <div className="nav-title">{g.title}</div>
+              {g.items.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.end}>
+                  <span>{n.label}</span>
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar-foot">
-          <div style={{ color: 'var(--warm)', fontWeight: 700 }}>{admin.name}</div>
-          <div>{admin.email}</div>
-          <div className="mono" style={{ marginTop: 4, color: 'var(--copper)' }}>{admin.role === 'superadmin' ? 'SUPERADMIN' : 'ADMIN'}</div>
+          <div className="me">
+            <span className="avatar">{admin.name.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase()}</span>
+            <div style={{ minWidth: 0 }}>
+              <strong>{admin.name}</strong>
+              <div className="role">{admin.role === 'superadmin' ? 'Superadmin' : 'Admin'}</div>
+            </div>
+          </div>
         </div>
       </aside>
       <div className="main">
