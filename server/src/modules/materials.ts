@@ -1,6 +1,7 @@
 import { Router, type Request } from 'express';
 import type { ObjectId } from 'mongodb';
 import { z } from 'zod';
+import type { tenantScope } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { correction, publicCorrections } from '../lib/corrections.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
@@ -273,14 +274,14 @@ materialsRouter.get('/materials/project/:id', requirePerm('materials:view'), asy
 });
 
 /** Skladová zásoba (pohyby bez stavby + dodávky/vratky) s upozorněním pod minimem. */
-materialsRouter.get('/materials/stock', requirePerm('materials:view'), async (req, res) => {
-  const rows = await req.scope!
+/** Stav skladu po materiálech (sdíleno s automatizacemi). */
+export async function stockLevels(scope: ReturnType<typeof tenantScope>) {
+  const rows = await scope
     .aggregate<{ _id: { m: ObjectId; t: MovementType; site: boolean }; qty: number }>('materialMovements', [
       { $match: { voidedAt: null } },
       { $group: { _id: { m: '$materialId', t: '$type', site: { $ne: ['$projectId', null] } }, qty: { $sum: '$qty' } } },
     ])
     .toArray();
-  const materials = await req.scope!.find<Material>('materials', { active: true }).sort({ name: 1 }).toArray();
   const stock = new Map<string, number>();
   for (const r of rows) {
     const k = r._id.m.toHexString();
@@ -292,6 +293,11 @@ materialsRouter.get('/materials/stock', requirePerm('materials:view'), async (re
     if (r._id.t === 'consumption' && !r._id.site) d = -r.qty;
     stock.set(k, (stock.get(k) ?? 0) + d);
   }
+  return stock;
+}
+
+materialsRouter.get('/materials/stock', requirePerm('materials:view'), async (req, res) => {
+  const [stock, materials] = await Promise.all([stockLevels(req.scope!), req.scope!.find<Material>('materials', { active: true }).sort({ name: 1 }).toArray()]);
   res.json({
     items: materials.map((m) => {
       const qty = Math.round((stock.get(m._id!.toHexString()) ?? 0) * 1000) / 1000;

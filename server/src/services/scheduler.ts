@@ -56,7 +56,12 @@ export async function runScheduler(now = new Date()) {
 let timer: NodeJS.Timeout | null = null;
 export function startScheduler(intervalMs: number) {
   if (!intervalMs) return;
-  const tick = () => runScheduler().catch((e) => console.error('[scheduler]', e));
+  const tick = () => {
+    runScheduler().catch((e) => console.error('[scheduler]', e));
+    import('../modules/platform.js').then((m) => m.runHealthCheck()).catch((e) => console.error('[health]', e));
+    import('../modules/automations.js').then((m) => m.runAutomations()).catch((e) => console.error('[automations]', e));
+    import('./backup.js').then((m) => (process.env.BACKUP_SCHEDULE === 'off' ? null : m.scheduledBackup())).catch((e) => console.error('[backup]', e));
+  };
   timer = setInterval(tick, intervalMs);
   setTimeout(tick, 5_000);
 }

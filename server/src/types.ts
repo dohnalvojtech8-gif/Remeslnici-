@@ -156,6 +156,8 @@ export interface Tenant {
   companyConfig?: CompanyConfig | null;
   /** Fakturační údaje firmy (Etapa 5). */
   billing?: BillingSettings | null;
+  /** Automatizace (Etapa 6). */
+  automations?: Partial<AutomationSettings> | null;
   createdAt: Date;
   updatedAt: Date;
   activatedAt?: Date | null;
@@ -712,4 +714,73 @@ export interface Invoice {
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+// ---------------------------------------------------------------- Etapa 6: podpora, nabídky, automatizace
+
+export type TicketStatus = 'new' | 'open' | 'waiting_customer' | 'resolved' | 'closed';
+export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
+export interface SupportTicket {
+  _id?: ObjectId;
+  tenantId: string;
+  number: number;
+  subject: string;
+  category: 'question' | 'bug' | 'billing' | 'feature' | 'other';
+  priority: TicketPriority;
+  status: TicketStatus;
+  createdBy: { userId: ObjectId; name: string; email?: string | null };
+  assignedTo?: { adminId: string; name: string } | null;
+  lastMessageAt: Date;
+  lastCustomerMessageAt?: Date | null;
+  lastAdminMessageAt?: Date | null;
+  adminReadAt?: Date | null;
+  customerReadAt?: Date | null;
+  messageCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+  resolvedAt?: Date | null;
+}
+export interface SupportMessage {
+  _id?: ObjectId;
+  tenantId: string;
+  ticketId: ObjectId;
+  author: { kind: 'user' | 'admin' | 'system'; id: string; name: string };
+  body: string;
+  /** Interní poznámka – vidí jen SUPERADMIN. */
+  internal: boolean;
+  attachments: ObjectId[];
+  at: Date;
+}
+export interface PartnerOffer {
+  _id?: ObjectId;
+  title: string;
+  description?: string | null;
+  category: 'material' | 'tools' | 'equipment' | 'safety' | 'services';
+  supplier: string;
+  price?: number | null;
+  promoPrice?: number | null;
+  unit?: string | null;
+  url?: string | null;
+  imageUrl?: string | null;
+  /** Region (kraj) – prázdné = celá ČR. */
+  regions: string[];
+  /** Místní dodavatel s adresou/městem. */
+  city?: string | null;
+  validFrom?: Date | null;
+  validTo?: Date | null;
+  active: boolean;
+  /** Komerční sdělení je vždy jasně označeno. */
+  sponsored: boolean;
+  clicks: number;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+export interface AutomationSettings {
+  deadlineWarning: { enabled: boolean; days: number };
+  pendingApprovals: { enabled: boolean; days: number };
+  lowStock: { enabled: boolean };
+  overdueInvoices: { enabled: boolean };
+  missingClockOut: { enabled: boolean; hours: number };
+  weeklySummary: { enabled: boolean };
 }

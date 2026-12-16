@@ -6,6 +6,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { config } from './config.js';
+import { metricsMiddleware, recordEvent } from './lib/metrics.js';
 import { getDb } from './db.js';
 import { HttpError } from './lib/errors.js';
 import { activationRouter } from './modules/activation.js';
@@ -28,6 +29,10 @@ import { dashboardRouter } from './modules/dashboard.js';
 import { emailTemplatesRouter } from './modules/emailTemplates.js';
 import { installPackageRouter, publicQrRouter } from './modules/installPackage.js';
 import { miscRouter } from './modules/misc.js';
+import { platformRouter } from './modules/platform.js';
+import { adminOffersRouter, companyOffersRouter } from './modules/offers.js';
+import { automationsRouter } from './modules/automations.js';
+import { adminSupportRouter, companySupportRouter } from './modules/support.js';
 import { plansRouter } from './modules/plans.js';
 import { tenantsRouter } from './modules/tenants.js';
 
@@ -36,6 +41,7 @@ export function createApp() {
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1);
   app.use(helmet());
+  app.use(metricsMiddleware);
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
 
@@ -80,6 +86,9 @@ export function createApp() {
   v1.use('/admin/dashboard', dashboardRouter);
   v1.use('/admin/email-templates', emailTemplatesRouter);
   v1.use('/admin/bulk', bulkRouter);
+  v1.use('/admin/support', adminSupportRouter);
+  v1.use('/admin/offers', adminOffersRouter);
+  v1.use('/admin', platformRouter);
   v1.use('/admin', miscRouter);
 
   // Veřejné
@@ -91,7 +100,7 @@ export function createApp() {
   v1.use('/auth/password-reset', authLimiter);
   v1.use('/auth', userAuthRouter);
   v1.use('/invitations', authLimiter, invitationRouter);
-  v1.use('/company', requireTenantUser, companyRouter, teamRouter, filesRouter, projectsRouter, planningRouter, attendanceRouter, materialsRouter, expensesRouter, worklogsRouter, invoicesRouter, financeRouter);
+  v1.use('/company', requireTenantUser, companyRouter, teamRouter, filesRouter, projectsRouter, planningRouter, attendanceRouter, materialsRouter, expensesRouter, worklogsRouter, invoicesRouter, financeRouter, companySupportRouter, companyOffersRouter, automationsRouter);
 
   app.use('/api/v1', v1);
   app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Neznámý endpoint' } }));
@@ -109,7 +118,7 @@ export function createApp() {
     app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(webDist, 'index.html')));
   }
 
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     void _next;
     if (err instanceof HttpError) {
       return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
@@ -118,6 +127,7 @@ export function createApp() {
       return res.status(400).json({ error: { code: 'INVALID_JSON', message: 'Neplatný JSON' } });
     }
     console.error(err);
+    void recordEvent({ type: 'error', message: err instanceof Error ? err.message.slice(0, 500) : String(err).slice(0, 500), tenantId: req.tenant?._id ?? null, path: `${req.method} ${req.path}` });
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Interní chyba serveru' } });
   });
   return app;

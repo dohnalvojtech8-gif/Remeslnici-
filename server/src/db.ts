@@ -18,6 +18,11 @@ export async function closeDb() {
   db = null;
 }
 
+export function getClient(): MongoClient {
+  if (!client) throw new Error('Databáze není připojena');
+  return client;
+}
+
 export function getDb(): Db {
   if (!db) throw new Error('Databáze není připojena');
   return db;
@@ -55,7 +60,7 @@ export const col = {
 export const TENANT_COLLECTIONS = [
   'users', 'subscriptions', 'payments', 'roles', 'invitations',
   'files', 'projects', 'projectAssignments', 'tasks', 'leaves', 'notifications', 'documents',
-  'attendance', 'workLogs', 'voiceEntries', 'materials', 'materialMovements', 'expenses', 'invoices', 'syncOps', 'counters',
+  'attendance', 'workLogs', 'voiceEntries', 'materials', 'materialMovements', 'expenses', 'invoices', 'syncOps', 'counters', 'supportTickets', 'supportMessages', 'automationRuns',
 ] as const;
 export type TenantCollectionName = (typeof TENANT_COLLECTIONS)[number];
 
@@ -160,6 +165,12 @@ async function ensureIndexes(d: Db) {
     d.collection('invoices').createIndex({ tenantId: 1, status: 1, issueDate: -1 }),
     d.collection('syncOps').createIndex({ tenantId: 1, clientId: 1 }, { unique: true }),
     d.collection('invitations').createIndex({ tokenHash: 1 }, { unique: true }),
+    d.collection('supportTickets').createIndex({ tenantId: 1, status: 1, updatedAt: -1 }),
+    d.collection('supportTickets').createIndex({ status: 1, priority: 1, updatedAt: -1 }),
+    d.collection('supportMessages').createIndex({ ticketId: 1, at: 1 }),
+    d.collection('systemEvents').createIndex({ at: -1 }),
+    d.collection('systemEvents').createIndex({ key: 1 }, { unique: true, partialFilterExpression: { key: { $type: 'string' } } }),
+    d.collection('automationRuns').createIndex({ tenantId: 1, key: 1 }, { unique: true }),
     d.collection('invitations').createIndex({ tenantId: 1, userId: 1 }),
   ]);
 }
