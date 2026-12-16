@@ -167,7 +167,7 @@ teamRouter.get('/roles', requirePerm('roles:view'), async (req, res) => {
   const counts = await col.users().aggregate<{ _id: string; n: number }>([{ $match: { tenantId: req.tenant!._id, active: true } }, { $group: { _id: '$role', n: { $sum: 1 } } }]).toArray();
   const by = Object.fromEntries(counts.map((c) => [c._id, c.n]));
   res.json({
-    items: roles.map((r) => ({ key: r.key, name: r.name, permissions: r.permissions, projectScope: r.projectScope, system: r.system, users: by[r.key] ?? 0, editable: r.key !== 'owner' })),
+    items: roles.map((r) => ({ key: r.key, name: r.name, permissions: r.permissions, projectScope: r.projectScope, approvalLimit: r.approvalLimit ?? null, system: r.system, users: by[r.key] ?? 0, editable: r.key !== 'owner' })),
     resources: Object.entries(RESOURCES).map(([key, d]) => ({ key, label: d.label, module: d.module ?? null, enabled: !d.module || req.effectiveModules!.includes(d.module), actions: d.actions.map((a) => ({ key: a, label: ACTION_LABEL[a] ?? a })) })),
   });
 });
@@ -176,6 +176,7 @@ const zRole = z.object({
   name: z.string().trim().min(2).max(60),
   permissions: z.array(z.string()).refine((ps) => ps.every((p) => ALL_PERMISSIONS.includes(p)), 'Neznámé oprávnění'),
   projectScope: z.enum(['all', 'assigned']),
+  approvalLimit: z.number().min(0).max(1_000_000_000).nullable().optional(),
 });
 
 teamRouter.put('/roles/:key', requirePerm('roles:update'), async (req, res) => {
@@ -186,7 +187,7 @@ teamRouter.put('/roles/:key', requirePerm('roles:update'), async (req, res) => {
   if (!before) throw notFound('Role nenalezena');
   await req.scope!.updateOne<Role>('roles', { key }, { $set: { ...b, permissions: [...new Set(b.permissions)], updatedAt: new Date() } });
   await col.sessions().deleteMany({ kind: 'user', tenantId: req.tenant!._id, subjectId: { $in: (await req.scope!.find<TenantUser>('users', { role: key }).project({ _id: 1 }).toArray()).map((u) => u._id) } });
-  await audit(req.actor!, 'role.updated', { tenantId: req.tenant!._id, target: key, ip: req.ip, detail: { added: b.permissions.filter((p) => !before.permissions.includes(p)), removed: before.permissions.filter((p) => !b.permissions.includes(p)), projectScope: b.projectScope } });
+  await audit(req.actor!, 'role.updated', { tenantId: req.tenant!._id, target: key, ip: req.ip, detail: { added: b.permissions.filter((p) => !before.permissions.includes(p)), removed: before.permissions.filter((p) => !b.permissions.includes(p)), projectScope: b.projectScope, approvalLimit: b.approvalLimit } });
   res.json({ ok: true });
 });
 
@@ -281,6 +282,7 @@ teamRouter.put('/config', requirePerm('settings:update'), async (req, res) => {
       defaultScreen: z.enum(ids).optional(),
       dashboard: z.array(z.object({ id: z.enum(COMPANY_WIDGETS), size: z.enum(['S', 'M', 'L']), hidden: z.boolean().optional() })).max(COMPANY_WIDGETS.length).optional(),
       shortcuts: z.array(z.string().max(40)).max(8).optional(),
+      workdayHours: z.number().min(1).max(16).optional(),
     }),
     req.body,
   );
@@ -292,6 +294,7 @@ teamRouter.put('/config', requirePerm('settings:update'), async (req, res) => {
   set['companyConfig.defaultScreen'] = b.defaultScreen ?? cfg.defaultScreen;
   set['companyConfig.dashboard'] = b.dashboard ?? cfg.dashboard;
   set['companyConfig.shortcuts'] = b.shortcuts ?? cfg.shortcuts;
+  set['companyConfig.workdayHours'] = b.workdayHours ?? cfg.workdayHours ?? 8;
   if (b.branding) set.branding = { ...b.branding, logoUrl: b.branding.logoUrl || undefined };
   await col.tenants().updateOne({ _id: req.tenant!._id }, { $set: set });
   await audit(req.actor!, 'company.config_updated', { tenantId: req.tenant!._id, ip: req.ip, detail: b });

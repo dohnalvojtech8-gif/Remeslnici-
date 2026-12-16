@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { audit } from '../lib/audit.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { notify } from '../lib/notify.js';
-import { can, requireModule, requirePerm } from '../lib/permissions.js';
+import { can, moduleEnabled, requirePerm } from '../lib/permissions.js';
 import { dayEnd, dayStart, oidParam, projectFilter, seesAllProjects } from '../lib/projectAccess.js';
 import { parse, zDate } from '../lib/validate.js';
 import type { Leave, Notification, Project, ProjectAssignment, TenantUser } from '../types.js';
@@ -14,6 +14,12 @@ import { moveAssignment } from './projects.js';
 export const planningRouter = Router();
 
 const DAY = 86_400_000;
+/** Nepřítomnosti jsou součástí plánování i docházky – stačí jeden z modulů. */
+function requireLeaves(req: Request, _res: unknown, next: () => void) {
+  if (!moduleEnabled(req, 'planning') && !moduleEnabled(req, 'attendance')) throw forbidden('MODULE_DISABLED', 'Modul není pro vaši firmu povolen');
+  next();
+}
+
 const LEAVE_LABEL: Record<string, string> = { vacation: 'Dovolená', sick: 'Nemoc', doctor: 'Lékař', unpaid: 'Neplacené volno', other: 'Jiná nepřítomnost' };
 
 const zRange = z.object({ from: zDate, to: zDate });
@@ -109,11 +115,11 @@ async function names(req: Request, ids: ObjectId[]) {
   return new Map(users.map((u) => [u._id.toHexString(), `${u.firstName} ${u.lastName}`]));
 }
 
-planningRouter.get('/leaves', requireModule('planning'), async (req, res) => {
+planningRouter.get('/leaves', requireLeaves, async (req, res) => {
   const q = parse(z.object({ status: z.enum(['requested', 'approved', 'rejected']).optional(), from: zDate.optional(), to: zDate.optional() }), req.query);
   const f: Record<string, unknown> = {};
   // Bez oprávnění plánování vidí uživatel jen své nepřítomnosti.
-  if (!can(req, 'planning:view')) f.userId = req.user!._id;
+  if (!can(req, 'planning:view') && !can(req, 'attendance:view')) f.userId = req.user!._id;
   if (q.status) f.status = q.status;
   if (q.from) f.to = { $gte: dayStart(q.from) };
   if (q.to) f.from = { $lte: dayEnd(q.to) };
@@ -123,9 +129,9 @@ planningRouter.get('/leaves', requireModule('planning'), async (req, res) => {
 });
 
 /** Zadání nepřítomnosti: plánovač zadává schválenou, zaměstnanec za sebe žádost. */
-planningRouter.post('/leaves', requireModule('planning'), async (req, res) => {
+planningRouter.post('/leaves', requireLeaves, async (req, res) => {
   const b = parse(zLeave, req.body);
-  const planner = can(req, 'planning:update');
+  const planner = can(req, 'planning:update') || can(req, 'attendance:approve');
   const userId = b.userId ? oidParam(b.userId) : req.user!._id;
   if (!userId.equals(req.user!._id) && !planner) throw forbidden('PERMISSION', 'Nepřítomnost jiného zaměstnance může zadat jen plánovač');
   const user = await req.scope!.findOne<TenantUser>('users', { _id: userId });
@@ -153,13 +159,14 @@ planningRouter.post('/leaves', requireModule('planning'), async (req, res) => {
 const fmt = (d: Date) => d.toLocaleDateString('cs-CZ', { timeZone: 'UTC' });
 
 async function plannerIds(req: Request): Promise<ObjectId[]> {
-  const roles = await req.scope!.find<{ key: string; permissions: string[] }>('roles', { permissions: 'planning:update' }).toArray();
+  const roles = await req.scope!.find<{ key: string; permissions: string[] }>('roles', { permissions: { $in: ['planning:update', 'attendance:approve'] } }).toArray();
   const keys = ['owner', ...roles.map((r) => r.key)];
   const users = await req.scope!.find<TenantUser>('users', { role: { $in: keys }, active: true }).project<{ _id: ObjectId }>({ _id: 1 }).toArray();
   return users.map((u) => u._id);
 }
 
-planningRouter.post('/leaves/:id/decision', requirePerm('planning:update'), async (req, res) => {
+planningRouter.post('/leaves/:id/decision', requireLeaves, async (req, res) => {
+  if (!can(req, 'planning:update') && !can(req, 'attendance:approve')) throw forbidden('PERMISSION', 'Nemáte oprávnění schvalovat nepřítomnosti');
   const { decision } = parse(z.object({ decision: z.enum(['approved', 'rejected']) }), req.body);
   const l = await req.scope!.findOne<Leave>('leaves', { _id: oidParam(req.params.id) });
   if (!l) throw notFound('Nepřítomnost nenalezena');
@@ -170,11 +177,11 @@ planningRouter.post('/leaves/:id/decision', requirePerm('planning:update'), asyn
   res.json({ ok: true, status: decision });
 });
 
-planningRouter.delete('/leaves/:id', requireModule('planning'), async (req, res) => {
+planningRouter.delete('/leaves/:id', requireLeaves, async (req, res) => {
   const l = await req.scope!.findOne<Leave>('leaves', { _id: oidParam(req.params.id) });
   if (!l) throw notFound('Nepřítomnost nenalezena');
   const own = l.userId.equals(req.user!._id) && l.status === 'requested';
-  if (!own && !can(req, 'planning:update')) throw forbidden('PERMISSION', 'Nemáte oprávnění');
+  if (!own && !can(req, 'planning:update') && !can(req, 'attendance:approve')) throw forbidden('PERMISSION', 'Nemáte oprávnění');
   await req.scope!.deleteOne<Leave>('leaves', { _id: l._id });
   await audit(req.actor!, 'leave.deleted', { tenantId: req.tenant!._id, target: l._id!.toHexString(), ip: req.ip, detail: { userId: l.userId.toHexString(), type: l.type, from: l.from, to: l.to, status: l.status } });
   res.status(204).end();

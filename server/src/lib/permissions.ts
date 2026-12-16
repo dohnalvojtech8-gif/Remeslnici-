@@ -59,6 +59,7 @@ export const DEFAULT_ROLES: Omit<Role, 'tenantId' | 'createdAt' | 'updatedAt' | 
       ...p('statistics', 'view'),
     ],
     projectScope: 'assigned',
+    approvalLimit: 20000,
     system: true,
   },
   {
@@ -72,10 +73,11 @@ export const DEFAULT_ROLES: Omit<Role, 'tenantId' | 'createdAt' | 'updatedAt' | 
       ...p('attendance', 'view', 'create', 'approve'),
       ...p('worklogs', 'view', 'create', 'approve'),
       ...p('materials', 'view', 'create'),
-      ...p('expenses', 'view', 'create'),
+      ...p('expenses', 'view', 'create', 'approve'),
       ...p('documents', 'view'),
     ],
     projectScope: 'assigned',
+    approvalLimit: 5000,
     system: true,
   },
   {

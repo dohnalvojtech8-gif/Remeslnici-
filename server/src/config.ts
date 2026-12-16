@@ -64,6 +64,6 @@ export const config = {
   /** Volitelný klíč pro AI zpracování (přepis hlasu, čtení účtenek). Bez něj se použije ruční zadání. */
   ai: {
     anthropicKey: process.env.ANTHROPIC_API_KEY ?? '',
-    model: env('AI_MODEL', 'claude-sonnet-5-5'),
+    model: env('AI_MODEL', 'claude-opus-5-5'),
   },
 };

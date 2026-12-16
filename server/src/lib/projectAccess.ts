@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import { ObjectId, type Filter } from 'mongodb';
 import { badRequest, notFound } from './errors.js';
+import { can } from './permissions.js';
 import type { Project, ProjectAssignment } from '../types.js';
 
 export function oidParam(id: unknown): ObjectId {
@@ -66,3 +67,27 @@ export function dayStart(d: Date) {
 export function dayEnd(d: Date) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
 }
+
+/**
+ * Filtr záznamů zaměstnanců (docházka, zápisy, výdaje…):
+ * - s oprávněním k zobrazení a rozsahem „all“ vše,
+ * - s oprávněním a rozsahem „assigned“ vlastní záznamy + záznamy na svých stavbách,
+ * - bez oprávnění jen vlastní záznamy.
+ */
+export async function recordScope(req: Request, viewPerm: string): Promise<Record<string, unknown>> {
+  const me = req.user!._id;
+  if (!can(req, viewPerm)) return { userId: me };
+  if (seesAllProjects(req)) return {};
+  return { $or: [{ userId: me }, { projectId: { $in: await assignedProjectIds(req) } }] };
+}
+
+/** Má uživatel přístup ke konkrétnímu záznamu podle recordScope? */
+export async function canSeeRecord(req: Request, viewPerm: string, rec: { userId: ObjectId; projectId?: ObjectId | null }) {
+  const f = await recordScope(req, viewPerm);
+  if (!('userId' in f) && !('$or' in f)) return true;
+  if (rec.userId.equals(req.user!._id)) return true;
+  if ('$or' in f && rec.projectId) return (await assignedProjectIds(req)).some((p) => p.equals(rec.projectId!));
+  return false;
+}
+
+export const userName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;

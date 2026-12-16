@@ -387,6 +387,8 @@ export interface Role {
   permissions: string[];
   /** all = všechny projekty firmy; assigned = jen projekty, kam je uživatel přiřazen. */
   projectScope: 'all' | 'assigned';
+  /** Limit pro schvalování výdajů (Kč); null = bez limitu. */
+  approvalLimit?: number | null;
   system: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -412,6 +414,8 @@ export interface CompanyConfig {
   defaultScreen: string;
   dashboard: { id: string; size: 'S' | 'M' | 'L'; hidden?: boolean }[];
   shortcuts: string[];
+  /** Denní pracovní fond v hodinách (výpočet přesčasů). */
+  workdayHours?: number;
 }
 
 export type Setting =
@@ -517,4 +521,142 @@ export interface StoredFile {
   uploadedBy: ObjectId;
   createdAt: Date;
   deletedAt?: Date | null;
+}
+
+// ---------------------------------------------------------------- Etapa 4: provoz
+
+export interface Correction {
+  at: Date;
+  by: string;
+  byName: string;
+  reason: string;
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+}
+
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+  accuracy?: number | null;
+}
+
+export interface AttendanceRecord {
+  _id?: ObjectId;
+  tenantId: string;
+  userId: ObjectId;
+  projectId?: ObjectId | null;
+  start: Date;
+  end?: Date | null;
+  breaks: { start: Date; end?: Date | null }[];
+  gpsStart?: GeoPoint | null;
+  gpsEnd?: GeoPoint | null;
+  note?: string | null;
+  status: 'open' | 'submitted' | 'approved' | 'rejected';
+  source: 'app' | 'manual';
+  decidedBy?: string | null;
+  decidedAt?: Date | null;
+  decisionNote?: string | null;
+  corrections: Correction[];
+  clientId?: string | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface WorkLog {
+  _id?: ObjectId;
+  tenantId: string;
+  userId: ObjectId;
+  projectId: ObjectId;
+  date: Date;
+  hours?: number | null;
+  text: string;
+  issues?: string | null;
+  source: 'manual' | 'voice';
+  voiceEntryId?: ObjectId | null;
+  status: 'submitted' | 'approved';
+  approvedBy?: string | null;
+  approvedAt?: Date | null;
+  corrections: Correction[];
+  clientId?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface VoiceExtraction {
+  summary: string;
+  hours: number | null;
+  materials: { name: string; qty: number; unit: string }[];
+  issues: string | null;
+}
+
+export interface VoiceEntry {
+  _id?: ObjectId;
+  tenantId: string;
+  userId: ObjectId;
+  projectId?: ObjectId | null;
+  fileId?: ObjectId | null;
+  transcript?: string | null;
+  extracted?: VoiceExtraction | null;
+  processor?: 'ai' | 'rules' | null;
+  processorError?: string | null;
+  status: 'recorded' | 'processed' | 'confirmed' | 'discarded';
+  workLogId?: ObjectId | null;
+  clientId?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Material {
+  _id?: ObjectId;
+  tenantId: string;
+  name: string;
+  unit: string;
+  sku?: string | null;
+  price?: number | null;
+  minStock?: number | null;
+  active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type MovementType = 'purchase' | 'delivery' | 'consumption' | 'return';
+export interface MaterialMovement {
+  _id?: ObjectId;
+  tenantId: string;
+  materialId: ObjectId;
+  projectId?: ObjectId | null;
+  type: MovementType;
+  qty: number;
+  unitPrice?: number | null;
+  date: Date;
+  note?: string | null;
+  userId: ObjectId;
+  source: 'manual' | 'voice';
+  voidedAt?: Date | null;
+  voidedBy?: string | null;
+  corrections: Correction[];
+  clientId?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type ExpenseStatus = 'new' | 'pending' | 'approved' | 'rejected' | 'returned' | 'paid';
+export interface Expense {
+  _id?: ObjectId;
+  tenantId: string;
+  userId: ObjectId;
+  projectId?: ObjectId | null;
+  date: Date;
+  amount: number;
+  vatRate?: number | null;
+  category: string;
+  supplier?: string | null;
+  description: string;
+  paymentMethod: 'company_card' | 'own_money' | 'cash' | 'invoice';
+  status: ExpenseStatus;
+  history: { at: Date; by: string; byName: string; from: ExpenseStatus | null; to: ExpenseStatus; note?: string | null }[];
+  clientId?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
