@@ -11,7 +11,8 @@ import { tokenHash } from '../lib/crypto.js';
 import { badRequest } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { requireAdmin } from '../middleware/auth.js';
-import { activationUrl, fmtDate, getTenantOr404, normalizeLicenseKey } from '../services/tenantService.js';
+import { sendTemplate } from '../lib/mailer.js';
+import { activationUrl, fmtDate, getTenantOr404, normalizeLicenseKey, sendActivationInstructions, tenantVars } from '../services/tenantService.js';
 
 const require = createRequire(import.meta.url);
 const FONT_DIR = path.join(path.dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
@@ -55,6 +56,18 @@ installPackageRouter.post('/qr', async (req, res) => {
     employeeAppQr: await QRCode.toDataURL(config.employeeAppUrl, { ...QR_OPTS, width: 320 }),
     companyUrl: `${config.appUrl}/firma`,
   });
+});
+
+/** Krok 6 průvodce: odeslání uvítacího e-mailu a aktivačních instrukcí zákazníkovi. */
+installPackageRouter.post('/send', async (req, res) => {
+  const tenantId = (req.params as Record<string, string>).id;
+  const { key } = parse(z.object({ key: z.string().max(100) }), req.body);
+  const tenant = await getTenantOr404(tenantId);
+  const r = await resolveKey(tenantId, key);
+  const welcome = await sendTemplate('tenant_created', tenant.email, await tenantVars(tenant), { tenantId });
+  const instructions = await sendActivationInstructions(tenant, { licenseId: r.licenseId, key: r.key, activationUrl: activationUrl(r.key) });
+  await audit(req.actor!, 'install_package.sent', { tenantId, target: r.licenseId, ip: req.ip, detail: { welcome: welcome.status, instructions: instructions.status } });
+  res.json({ to: tenant.email, tenant_created: welcome.status, activation_instructions: instructions.status });
 });
 
 installPackageRouter.post('/pdf', async (req, res) => {

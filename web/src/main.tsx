@@ -1,0 +1,71 @@
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import '@fontsource/archivo/700.css';
+import '@fontsource/archivo/800.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import './styles.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AdminLayout } from './components/AdminLayout';
+import { ToastProvider } from './components/ui';
+import { AdminAuthProvider } from './lib/adminAuth';
+import { AdminLogin } from './pages/admin/Login';
+import { AdminPasswordReset } from './pages/admin/PasswordReset';
+import { TwoFactorSetup } from './pages/admin/TwoFactorSetup';
+import { Dashboard } from './pages/admin/Dashboard';
+import { TenantList } from './pages/admin/TenantList';
+import { TenantWizard } from './pages/admin/TenantWizard';
+import { TenantDetail } from './pages/admin/TenantDetail';
+import { Subscriptions } from './pages/admin/Subscriptions';
+import { Licenses } from './pages/admin/Licenses';
+import { Bulk } from './pages/admin/Bulk';
+import { Templates } from './pages/admin/Templates';
+import { AuditPage } from './pages/admin/Audit';
+import { Settings } from './pages/admin/Settings';
+import { Activation } from './pages/public/Activation';
+import { CompanyLogin, CompanyPasswordReset } from './pages/company/CompanyLogin';
+import { CompanyHome } from './pages/company/CompanyHome';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ToastProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/aktivace" element={<Activation />} />
+          <Route path="/firma/prihlaseni" element={<CompanyLogin />} />
+          <Route path="/firma/obnova-hesla" element={<CompanyPasswordReset />} />
+          <Route path="/firma" element={<CompanyHome />} />
+          <Route path="/admin/*" element={<AdminRoutes />} />
+          <Route path="*" element={<Navigate to="/firma" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </ToastProvider>
+  </StrictMode>,
+);
+
+function AdminRoutes() {
+  return (
+    <AdminAuthProvider>
+      <Routes>
+        <Route path="prihlaseni" element={<AdminLogin />} />
+        <Route path="obnova-hesla" element={<AdminPasswordReset />} />
+        <Route path="2fa" element={<TwoFactorSetup />} />
+        <Route element={<AdminLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="pronajmy" element={<TenantList />} />
+          <Route path="pronajmy/novy" element={<TenantWizard />} />
+          <Route path="pronajmy/:id" element={<TenantDetail />} />
+          <Route path="predplatna" element={<Subscriptions />} />
+          <Route path="licence" element={<Licenses />} />
+          <Route path="hromadne" element={<Bulk />} />
+          <Route path="sablony" element={<Templates />} />
+          <Route path="audit" element={<AuditPage />} />
+          <Route path="nastaveni" element={<Settings />} />
+        </Route>
+      </Routes>
+    </AdminAuthProvider>
+  );
+}
