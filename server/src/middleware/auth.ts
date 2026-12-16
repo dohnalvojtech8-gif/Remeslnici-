@@ -4,7 +4,9 @@ import { config } from '../config.js';
 import { col, tenantScope } from '../db.js';
 import { randomToken, tokenHash } from '../lib/crypto.js';
 import { badRequest, forbidden, unauthorized } from '../lib/errors.js';
-import type { Actor, Admin, Session, Tenant, TenantUser } from '../types.js';
+import type { Actor, Admin, ModuleKey, Role, Session, Tenant, TenantUser } from '../types.js';
+import { getRole } from '../lib/permissions.js';
+import { effectiveModules } from '../services/featureFlags.js';
 
 export const ADMIN_COOKIE = 'rm_admin';
 export const USER_COOKIE = 'rm_user';
@@ -19,6 +21,8 @@ declare global {
       scope?: ReturnType<typeof tenantScope>;
       session?: Session & { _id: ObjectId };
       actor?: Actor;
+      role?: Role;
+      effectiveModules?: ModuleKey[];
     }
   }
 }
@@ -115,7 +119,11 @@ export async function requireTenantUser(req: Request, _res: Response, next: Next
   req.user = user as TenantUser & { _id: ObjectId };
   req.tenant = tenant;
   req.scope = tenantScope(tenant._id);
-  req.actor = { kind: 'user', id: user._id!.toHexString(), email: user.email, tenantId: tenant._id };
+  const role = await getRole(tenant._id, user.role);
+  if (!role) throw forbidden('ROLE_MISSING', 'Uživatel nemá platnou roli');
+  req.role = role;
+  req.effectiveModules = await effectiveModules(tenant);
+  req.actor = { kind: 'user', id: user._id!.toHexString(), email: user.email ?? '', tenantId: tenant._id };
   next();
 }
 

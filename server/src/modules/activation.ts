@@ -8,6 +8,7 @@ import { hashPassword, randomDigits, safeEqual, tokenHash } from '../lib/crypto.
 import { badRequest, HttpError } from '../lib/errors.js';
 import { appendHistory } from '../lib/history.js';
 import { recordLoginSuccess } from '../lib/login.js';
+import { ensureTenantRoles } from '../lib/permissions.js';
 import { sendTemplate } from '../lib/mailer.js';
 import { parse, zEmail, zPassword } from '../lib/validate.js';
 import { createSession } from '../middleware/auth.js';
@@ -154,6 +155,7 @@ activationRouter.post('/complete', async (req, res) => {
     throw e;
   }
   await col.licenses().updateOne({ _id: license._id }, { $set: { activatedByUserId: userId } });
+  await ensureTenantRoles(tenant._id);
   await col.activationChallenges().updateOne({ _id: challenge._id }, { $set: { usedAt: now } });
   await col.tenants().updateOne({ _id: tenant._id, status: 'pending_activation' }, { $set: { status: 'active', activatedAt: now, updatedAt: now } });
   const actor = { kind: 'user' as const, id: userId.toHexString(), email: b.email, tenantId: tenant._id };

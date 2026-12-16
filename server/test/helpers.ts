@@ -115,3 +115,27 @@ export async function activate(tenant: { key: string; email: string }) {
   if (c.status !== 201) throw new Error('complete ' + JSON.stringify(c.body));
   return a;
 }
+
+/** Majitel vytvoří zaměstnance, pozve ho kódem a zaměstnanec pozvánku přijme. Vrací agenta zaměstnance. */
+export async function addEmployee(owner: Agent, data: { firstName?: string; lastName?: string; role?: string; email?: string } = {}) {
+  const email = data.email ?? `zam-${crypto.randomBytes(4).toString('hex')}@test.cz`;
+  const c = await owner.post('/api/v1/company/employees').set(h()).send({ firstName: data.firstName ?? 'Karel', lastName: data.lastName ?? 'Zedník', role: data.role ?? 'employee', email });
+  if (c.status !== 201) throw new Error('employee ' + JSON.stringify(c.body));
+  const inv = await owner.post(`/api/v1/company/employees/${c.body.id}/invite`).set(h()).send({ channel: 'code' });
+  if (inv.status !== 200) throw new Error('invite ' + JSON.stringify(inv.body));
+  const a = agent();
+  const acc = await a.post('/api/v1/invitations/accept').set(h()).send({ code: inv.body.code, email, password: PASSWORD });
+  if (acc.status !== 201) throw new Error('accept ' + JSON.stringify(acc.body));
+  return { agent: a, id: c.body.id as string, email };
+}
+
+/** Kompletní firma: admin, tarif se všemi moduly, aktivovaný pronájem, přihlášený majitel. */
+export async function setupCompany(modules: string[] = ['attendance', 'materials', 'finance', 'invoices', 'planning', 'gps', 'photos', 'voice', 'advanced_stats', 'partner_offers', 'advanced_reports'], employees = 20) {
+  const admin = (await loggedInAdmin()).agent;
+  const code = `p${crypto.randomBytes(3).toString('hex')}`;
+  const r = await admin.post('/api/v1/admin/plans').set(h()).send({ code, name: code, monthlyPrice: 990, yearlyPrice: 9900, modules, limits: { employees, projects: 100, storageMb: 5000 } });
+  if (r.status !== 201) throw new Error('plan ' + JSON.stringify(r.body));
+  const t = await createTenant(admin, { planCode: code });
+  const owner = await activate(t);
+  return { admin, owner, tenant: t };
+}

@@ -44,13 +44,15 @@ export const col = {
   passwordResets: () => getDb().collection<T.PasswordReset>('passwordResets'),
   settings: () => getDb().collection<T.Setting>('settings'),
   projects: () => getDb().collection<Document & { tenantId: string }>('projects'),
+  roles: () => getDb().collection<T.Role>('roles'),
+  invitations: () => getDb().collection<T.Invitation>('invitations'),
 };
 
 /**
  * Kolekce obsahující zákaznická (firemní) data. Každý dokument MUSÍ nést tenantId.
  * Přístup z firemního kontextu je možný výhradně přes `tenantScope()`.
  */
-export const TENANT_COLLECTIONS = ['users', 'subscriptions', 'payments', 'projects'] as const;
+export const TENANT_COLLECTIONS = ['users', 'subscriptions', 'payments', 'projects', 'roles', 'invitations'] as const;
 type TenantCollectionName = (typeof TENANT_COLLECTIONS)[number];
 
 /**
@@ -87,9 +89,12 @@ export function tenantScope(tenantId: string) {
 }
 
 async function ensureIndexes(d: Db) {
+  // Migrace: e-mail uživatele je volitelný (zaměstnanec bez účtu) → částečný unikátní index.
+  const userIdx = await d.collection('users').indexes().catch(() => []);
+  if (userIdx.some((i) => i.name === 'email_1')) await d.collection('users').dropIndex('email_1');
+  await d.collection('users').createIndex({ email: 1 }, { name: 'email_unique', unique: true, partialFilterExpression: { email: { $type: 'string' } } });
   await Promise.all([
     d.collection('admins').createIndex({ email: 1 }, { unique: true }),
-    d.collection('users').createIndex({ email: 1 }, { unique: true }),
     d.collection('users').createIndex({ tenantId: 1, role: 1 }),
     d.collection('sessions').createIndex({ tokenHash: 1 }, { unique: true }),
     d.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
@@ -117,5 +122,8 @@ async function ensureIndexes(d: Db) {
     d.collection('passwordResets').createIndex({ tokenHash: 1 }, { unique: true }),
     d.collection('passwordResets').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 86400 }),
     d.collection('projects').createIndex({ tenantId: 1 }),
+    d.collection('roles').createIndex({ tenantId: 1, key: 1 }, { unique: true }),
+    d.collection('invitations').createIndex({ tokenHash: 1 }, { unique: true }),
+    d.collection('invitations').createIndex({ tenantId: 1, userId: 1 }),
   ]);
 }

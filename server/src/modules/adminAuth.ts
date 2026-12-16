@@ -32,7 +32,7 @@ export function publicAdmin(a: Admin) {
 
 adminAuthRouter.post('/login', async (req, res) => {
   const body = parse(z.object({ email: zEmail, password: z.string().min(1).max(200) }), req.body);
-  const admin = await checkCredentials(col.admins(), 'admin', body.email, body.password, req);
+  const admin = await checkCredentials<Admin>(col.admins(), 'admin', body.email, body.password, req);
   if (admin.totpEnabled) {
     await createSession(res, req, 'admin', admin._id, { mfaPending: true });
     return res.json({ mfaRequired: true });

@@ -8,7 +8,9 @@ import { badRequest, HttpError } from '../lib/errors.js';
 import { checkCredentials, recordLoginSuccess } from '../lib/login.js';
 import { sendTemplate } from '../lib/mailer.js';
 import { parse, zEmail, zPassword } from '../lib/validate.js';
-import { createSession, destroySession, requireTenantUser, tenantBlockedMessage } from '../middleware/auth.js';
+import { createSession, destroySession, tenantBlockedMessage } from '../middleware/auth.js';
+import { effectivePermissions } from '../lib/permissions.js';
+import { companyConfig, navFor } from './companyTeam.js';
 import type { TenantUser } from '../types.js';
 
 /** Přihlášení uživatelů firem (majitel; v Etapě 2 i zaměstnanci). */
@@ -16,10 +18,10 @@ export const userAuthRouter = Router();
 
 userAuthRouter.post('/login', async (req, res) => {
   const body = parse(z.object({ email: zEmail, password: z.string().min(1).max(200) }), req.body);
-  const user = await checkCredentials(col.users(), 'user', body.email, body.password, req);
+  const user = await checkCredentials<TenantUser>(col.users(), 'user', body.email, body.password, req);
   const tenant = await col.tenants().findOne({ _id: user.tenantId });
   if (!tenant || tenant.status !== 'active') {
-    await col.loginEvents().insertOne({ kind: 'user', subjectId: user._id, tenantId: user.tenantId, email: user.email, success: false, reason: `tenant_${tenant?.status}`, ip: req.ip, at: new Date() });
+    await col.loginEvents().insertOne({ kind: 'user', subjectId: user._id, tenantId: user.tenantId, email: user.email ?? '', success: false, reason: `tenant_${tenant?.status}`, ip: req.ip, at: new Date() });
     throw new HttpError(403, `TENANT_${(tenant?.status ?? 'missing').toUpperCase()}`, tenantBlockedMessage(tenant?.status ?? 'terminated'));
   }
   await col.users().updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
@@ -40,7 +42,7 @@ userAuthRouter.post('/password-reset/request', async (req, res) => {
   if (user) {
     const token = randomToken(32);
     await col.passwordResets().insertOne({ kind: 'user', subjectId: user._id!, tokenHash: tokenHash(token), createdAt: new Date(), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) });
-    await sendTemplate('password_reset', user.email, { name: user.firstName, resetUrl: `${config.appUrl}/firma/obnova-hesla#token=${token}`, validMinutes: RESET_MINUTES }, { tenantId: user.tenantId });
+    await sendTemplate('password_reset', user.email!, { name: user.firstName, resetUrl: `${config.appUrl}/firma/obnova-hesla#token=${token}`, validMinutes: RESET_MINUTES }, { tenantId: user.tenantId });
   }
   res.json({ ok: true });
 });
@@ -55,7 +57,7 @@ userAuthRouter.post('/password-reset/confirm', async (req, res) => {
   await col.users().updateOne({ _id: reset.subjectId }, { $set: { passwordHash: await hashPassword(b.newPassword), failedLogins: 0, lockedUntil: null, passwordChangedAt: new Date() } });
   await col.sessions().deleteMany({ kind: 'user', subjectId: reset.subjectId });
   const u = await col.users().findOne({ _id: reset.subjectId });
-  if (u) await audit({ kind: 'user', id: u._id!.toHexString(), email: u.email, tenantId: u.tenantId }, 'user.password_reset', { tenantId: u.tenantId, ip: req.ip });
+  if (u) await audit({ kind: 'user', id: u._id!.toHexString(), email: u.email ?? '', tenantId: u.tenantId }, 'user.password_reset', { tenantId: u.tenantId, ip: req.ip });
   res.json({ ok: true });
 });
 
@@ -64,15 +66,18 @@ userAuthRouter.post('/password-reset/confirm', async (req, res) => {
  * takže uživatel nikdy nedosáhne na data jiné firmy – ani podvrženým ID.
  */
 export const companyRouter = Router();
-companyRouter.use(requireTenantUser);
 
 companyRouter.get('/me', async (req, res) => {
   const t = req.tenant!;
   const u = req.user!;
   const sub = await col.subscriptions().findOne({ tenantId: t._id });
   res.json({
-    user: { id: u._id.toHexString(), email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role },
-    tenant: { tenantId: t._id, companyName: t.companyName, branding: t.branding, modules: t.modules, status: t.status, activatedAt: t.activatedAt },
+    user: { id: u._id.toHexString(), email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, roleName: req.role!.name, photoUrl: u.photoUrl ?? null },
+    tenant: { tenantId: t._id, companyName: t.companyName, branding: t.branding, modules: req.effectiveModules, status: t.status, activatedAt: t.activatedAt },
+    permissions: effectivePermissions(req),
+    projectScope: u.role === 'owner' ? 'all' : req.role!.projectScope,
+    nav: navFor(req, companyConfig(req)),
+    config: companyConfig(req),
     subscription: sub ? { planCode: sub.planCode, expiresAt: sub.expiresAt, billingPeriod: sub.billingPeriod } : null,
     employeeAppUrl: config.employeeAppUrl,
   });

@@ -41,12 +41,20 @@ export interface TenantUser {
   passwordChangedAt?: Date | null;
   _id?: ObjectId;
   tenantId: string;
-  email: string;
+  /** Přihlašovací e-mail; zaměstnanec bez účtu jej mít nemusí. */
+  email?: string | null;
   firstName: string;
   lastName: string;
-  role: TenantRole;
-  passwordHash: string;
+  /** Klíč role v kolekci roles (owner, admin, site_manager, lead, employee nebo vlastní). */
+  role: string;
+  /** null = profil bez přihlašovacího účtu (ještě nepřijal pozvánku). */
+  passwordHash?: string | null;
   active: boolean;
+  phone?: string | null;
+  position?: string | null;
+  startDate?: Date | null;
+  photoUrl?: string | null;
+  updatedAt?: Date;
   failedLogins: number;
   lockedUntil?: Date | null;
   createdAt: Date;
@@ -143,6 +151,7 @@ export interface Tenant {
   marketingConsent: boolean;
   /** Individuální intervaly upomínek (dny před expirací), jinak globální. */
   reminderOffsets?: number[] | null;
+  companyConfig?: CompanyConfig | null;
   createdAt: Date;
   updatedAt: Date;
   activatedAt?: Date | null;
@@ -284,6 +293,8 @@ export const TEMPLATE_KEYS = [
   'password_reset',
   'plan_changed',
   'bulk_message',
+  'employee_invitation',
+  'notification',
 ] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 
@@ -366,6 +377,41 @@ export interface PasswordReset {
   createdAt: Date;
   expiresAt: Date;
   usedAt?: Date | null;
+}
+
+export interface Role {
+  _id?: ObjectId;
+  tenantId: string;
+  key: string;
+  name: string;
+  permissions: string[];
+  /** all = všechny projekty firmy; assigned = jen projekty, kam je uživatel přiřazen. */
+  projectScope: 'all' | 'assigned';
+  system: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Invitation {
+  _id?: ObjectId;
+  tenantId: string;
+  userId: ObjectId;
+  channel: 'email' | 'code';
+  tokenHash: string;
+  email?: string | null;
+  expiresAt: Date;
+  usedAt?: Date | null;
+  revokedAt?: Date | null;
+  attempts: number;
+  createdAt: Date;
+  createdBy: string;
+}
+
+export interface CompanyConfig {
+  menu: { id: string; hidden?: boolean }[];
+  defaultScreen: string;
+  dashboard: { id: string; size: 'S' | 'M' | 'L'; hidden?: boolean }[];
+  shortcuts: string[];
 }
 
 export type Setting =

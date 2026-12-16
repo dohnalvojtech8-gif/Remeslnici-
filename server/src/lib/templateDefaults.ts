@@ -20,6 +20,8 @@ export const TEMPLATE_META: Record<TemplateKey, { name: string; variables: strin
   password_reset: { name: 'Obnovení hesla', variables: ['name', 'resetUrl', 'validMinutes'], category: 'security' },
   plan_changed: { name: 'Změna tarifu', variables: [...TENANT_VARS, 'previousPlanName'], category: 'service' },
   bulk_message: { name: 'Hromadná zpráva', variables: [...TENANT_VARS, 'message'], category: 'marketing' },
+  employee_invitation: { name: 'Pozvánka zaměstnance', variables: ['companyName', 'firstName', 'inviteUrl', 'validHours', 'employeeAppUrl'], category: 'service' },
+  notification: { name: 'Upozornění z firemního systému', variables: ['companyName', 'firstName', 'title', 'message', 'linkUrl'], category: 'service' },
 };
 
 export const TEMPLATE_DEFAULTS: Record<TemplateKey, { subject: string; body: string }> = {
@@ -132,5 +134,25 @@ tarif vašeho předplatného byl změněn z {{previousPlanName}} na **{{planName
     body: `Dobrý den, {{contactName}},
 
 {{message}}`,
+  },
+  employee_invitation: {
+    subject: 'Pozvánka do týmu {{companyName}}',
+    body: `Dobrý den, {{firstName}},
+
+firma **{{companyName}}** vás zve do své aplikace pro řízení staveb a práce.
+
+[[Přijmout pozvánku|{{inviteUrl}}]]
+
+Pozvánka je osobní, lze ji použít jen jednou a platí {{validHours}} hodin.
+
+Aplikaci pro zaměstnance najdete na [{{employeeAppUrl}}]({{employeeAppUrl}}).`,
+  },
+  notification: {
+    subject: '{{title}}',
+    body: `Dobrý den, {{firstName}},
+
+{{message}}
+
+[[Otevřít|{{linkUrl}}]]`,
   },
 };

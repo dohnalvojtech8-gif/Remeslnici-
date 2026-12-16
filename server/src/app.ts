@@ -13,6 +13,8 @@ import { adminAuthRouter } from './modules/adminAuth.js';
 import { adminsRouter } from './modules/admins.js';
 import { bulkRouter } from './modules/bulk.js';
 import { companyRouter, userAuthRouter } from './modules/company.js';
+import { invitationRouter, teamRouter } from './modules/companyTeam.js';
+import { requireTenantUser } from './middleware/auth.js';
 import { dashboardRouter } from './modules/dashboard.js';
 import { emailTemplatesRouter } from './modules/emailTemplates.js';
 import { installPackageRouter, publicQrRouter } from './modules/installPackage.js';
@@ -79,7 +81,8 @@ export function createApp() {
   v1.use('/auth/login', authLimiter);
   v1.use('/auth/password-reset', authLimiter);
   v1.use('/auth', userAuthRouter);
-  v1.use('/company', companyRouter);
+  v1.use('/invitations', authLimiter, invitationRouter);
+  v1.use('/company', requireTenantUser, companyRouter, teamRouter);
 
   app.use('/api/v1', v1);
   app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Neznámý endpoint' } }));

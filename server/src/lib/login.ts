@@ -10,8 +10,8 @@ export const LOCK_MINUTES = 15;
 
 interface Lockable {
   _id?: ObjectId;
-  email: string;
-  passwordHash: string;
+  email?: string | null;
+  passwordHash?: string | null;
   failedLogins: number;
   lockedUntil?: Date | null;
   active: boolean;
@@ -23,7 +23,8 @@ interface Lockable {
  * pokusech je účet dočasně uzamčen. Neexistující účet trvá stejně dlouho.
  */
 export async function checkCredentials<T extends Lockable>(
-  collection: Collection<T>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  collection: Collection<any>,
   kind: 'admin' | 'user',
   email: string,
   password: string,
@@ -53,7 +54,7 @@ export async function checkCredentials<T extends Lockable>(
     await logEvent(false, 'locked');
     throw new HttpError(423, 'ACCOUNT_LOCKED', `Účet je dočasně uzamčen kvůli opakovaným neúspěšným pokusům. Zkuste to za ${LOCK_MINUTES} minut.`);
   }
-  const ok = await verifyPassword(password, account.passwordHash);
+  const ok = account.passwordHash ? await verifyPassword(password, account.passwordHash) : (await verifyPassword(password, await getDummyHash()), false);
   if (!ok || !account.active) {
     const failed = (account.failedLogins ?? 0) + 1;
     const update: Record<string, unknown> = { failedLogins: failed };
@@ -69,12 +70,12 @@ export async function checkCredentials<T extends Lockable>(
   return account;
 }
 
-export async function recordLoginSuccess(kind: 'admin' | 'user', account: { _id: ObjectId; email: string; tenantId?: string }, req: Request) {
+export async function recordLoginSuccess(kind: 'admin' | 'user', account: { _id: ObjectId; email?: string | null; tenantId?: string }, req: Request) {
   await col.loginEvents().insertOne({
     kind,
     subjectId: account._id,
     tenantId: account.tenantId ?? null,
-    email: account.email,
+    email: account.email ?? '',
     success: true,
     ip: req.ip,
     userAgent: req.get('user-agent')?.slice(0, 300),
