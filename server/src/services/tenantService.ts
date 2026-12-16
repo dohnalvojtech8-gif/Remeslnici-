@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from '../lib/docstore.js';
 import { config } from '../config.js';
 import { col } from '../db.js';
 import { audit } from '../lib/audit.js';

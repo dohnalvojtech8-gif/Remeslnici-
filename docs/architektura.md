@@ -2,7 +2,7 @@
 
 ## 1. Multi-tenant model
 
-- Jedna databáze MongoDB, sdílené kolekce. Každý firemní dokument nese `tenantId` (= `_id` v kolekci `tenants`, tvar `T-XXXXXXXX`).
+- Jedna databáze Supabase (PostgreSQL), schéma `app`: každá kolekce je tabulka `(id, seq, doc jsonb)` se zapnutým Row Level Security bez politik, takže přes veřejné API Supabase (anon/authenticated) není dostupná. Přístup má jen server (`server/src/lib/docstore.ts`). Každý firemní dokument nese `tenantId` (= `_id` v kolekci `tenants`, tvar `T-XXXXXXXX`).
 - **Izolace je vynucena na serveru**:
   - Firemní uživatel má session (httpOnly cookie, hash tokenu v kolekci `sessions`), ve které je uložen `tenantId`. Middleware `requireTenantUser` načte uživatele i tenanta výhradně podle session a pustí dál jen aktivní pronájem.
   - Všechny dotazy firemního API jdou přes `tenantScope(tenantId)` (`server/src/db.ts`), který do každého filtru i zapisovaného dokumentu vloží `tenantId` ze session (hodnota z klienta je přepsána) a zakazuje změnu `tenantId`.

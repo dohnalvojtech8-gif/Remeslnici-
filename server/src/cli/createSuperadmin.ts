@@ -23,7 +23,7 @@ async function main() {
   const password = process.env.SUPERADMIN_PASSWORD ?? (await rl.question('Heslo (min. 10 znaků, písmena + číslice): '));
   rl.close();
   zPassword.parse(password);
-  await connectDb(config.mongoUrl, config.mongoDb);
+  await connectDb(config.databaseUrl, config.dbSchema);
   if (await col.admins().findOne({ email })) throw new Error('Administrátor s tímto e-mailem již existuje');
   const { insertedId } = await col.admins().insertOne({
     email,

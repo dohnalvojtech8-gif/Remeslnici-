@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { ObjectId } from 'mongodb';
+import { ObjectId } from '../lib/docstore.js';
 import { config } from '../config.js';
 import { col, tenantScope } from '../db.js';
 import { randomToken, tokenHash } from '../lib/crypto.js';

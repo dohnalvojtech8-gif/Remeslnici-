@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Router, type Request, type Response } from 'express';
 import ExcelJS from 'exceljs';
-import { ObjectId } from 'mongodb';
+import { ObjectId } from '../lib/docstore.js';
 import PDFDocument from 'pdfkit';
 import { z } from 'zod';
 import { audit } from '../lib/audit.js';

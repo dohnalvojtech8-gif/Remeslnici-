@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from '../lib/docstore.js';
 import { getDb } from '../db.js';
 import { recordEvent } from '../lib/metrics.js';
 

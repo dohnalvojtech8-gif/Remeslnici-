@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb';
+import { ObjectId } from '../src/lib/docstore.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { col, getDb } from '../src/db.js';
 import { runTenantAutomations } from '../src/modules/automations.js';

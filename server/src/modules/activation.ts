@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express';
-import { MongoServerError } from 'mongodb';
+import { DuplicateKeyError } from '../lib/docstore.js';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { col } from '../db.js';
@@ -110,7 +110,7 @@ activationRouter.post('/complete', async (req, res) => {
     await event(req, 'rejected', { tenantId: tenant._id, licenseId: license._id, reason: 'email_mismatch' });
     throw badRequest('EMAIL_MISMATCH', 'E-mail musí odpovídat kontaktnímu e-mailu pronájmu');
   }
-  const { ObjectId } = await import('mongodb');
+  const { ObjectId } = await import('../lib/docstore.js');
   const challenge = await col.activationChallenges().findOneAndUpdate(
     { _id: new ObjectId(b.challengeId), licenseId: license._id, usedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: MAX_CODE_ATTEMPTS } },
     { $inc: { attempts: 1 } },
@@ -151,7 +151,7 @@ activationRouter.post('/complete', async (req, res) => {
   } catch (e) {
     // Kompenzace: licence se vrátí do stavu „vystavena“, aby ji šlo použít znovu.
     await col.licenses().updateOne({ _id: license._id }, { $set: { status: 'issued', activatedAt: null } });
-    if (e instanceof MongoServerError && e.code === 11000) throw badRequest('EMAIL_IN_USE', 'Tento e-mail již používá jiný účet');
+    if (e instanceof DuplicateKeyError && e.code === 11000) throw badRequest('EMAIL_IN_USE', 'Tento e-mail již používá jiný účet');
     throw e;
   }
   await col.licenses().updateOne({ _id: license._id }, { $set: { activatedByUserId: userId } });

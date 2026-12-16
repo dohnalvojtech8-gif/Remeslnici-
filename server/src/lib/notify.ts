@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from './docstore.js';
 import { config } from '../config.js';
 import { col, tenantScope } from '../db.js';
 import { sendTemplate } from './mailer.js';

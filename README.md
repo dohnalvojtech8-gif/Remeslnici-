@@ -9,7 +9,7 @@ Multi-tenant SaaS: jeden centrální **SUPERADMIN**, jeden backend a oddělená 
 ```bash
 git clone https://github.com/dohnalvojtech8-gif/Remeslnici-.git && cd Remeslnici-
 npm ci
-# volitelně soubor .env s MONGO_URL=… (výchozí mongodb://127.0.0.1:27017); vzor produkčního nastavení je v .env.example
+# soubor .env s DATABASE_URL=… (Supabase nebo jiný PostgreSQL 14+); vzor je v .env.example
 npm run build
 # první administrátor
 SUPERADMIN_PASSWORD='silne-heslo-123' npm run create-superadmin -- --email vy@firma.cz --name "Jméno Příjmení"
@@ -17,15 +17,15 @@ NODE_ENV=production MAIL_TRANSPORT=log COOKIE_SECURE=false \
   TOKEN_PEPPER=<32+ znaků, uložte si> ENCRYPTION_KEY=<32+ znaků, uložte si> npm start
 ```
 
-Aplikace poběží na `http://localhost:4000`: Superadmin `/admin`, firemní prostředí `/firma`, zaměstnanecká aplikace `/app`. Potřebujete Node.js 20+ a MongoDB 6+ (lokálně nebo MongoDB Atlas).
+Aplikace poběží na `http://localhost:4000`: Superadmin `/admin`, firemní prostředí `/firma`, zaměstnanecká aplikace `/app`. Potřebujete Node.js 20+ a databázi Supabase (PostgreSQL). Tabulky se při startu vytvoří samy.
 
 ### Nasazení na Render
-V repozitáři je `render.yaml` (Blueprint): Render → New → Blueprint → vyberte repozitář. Doplňte `MONGO_URL` (např. MongoDB Atlas), `APP_URL` a `EMPLOYEE_APP_URL` (`https://<vaše-služba>.onrender.com` a `…/app`). `TOKEN_PEPPER` a `ENCRYPTION_KEY` se vygenerují samy – zálohujte je. Po nasazení založte administrátora v Render Shell: `SUPERADMIN_PASSWORD=… npm run create-superadmin -- --email … --name "…"`.
+V repozitáři je `render.yaml` (Blueprint): Render → New → Blueprint → vyberte repozitář. Doplňte `DATABASE_URL` (Supabase → Project Settings → Database → Session pooler), `APP_URL` a `EMPLOYEE_APP_URL` (`https://<vaše-služba>.onrender.com` a `…/app`). `TOKEN_PEPPER` a `ENCRYPTION_KEY` se vygenerují samy – zálohujte je. Po nasazení založte administrátora v Render Shell: `SUPERADMIN_PASSWORD=… npm run create-superadmin -- --email … --name "…"`.
 
 ## Struktura
 
 ```
-server/   Node.js + TypeScript, Express 5, REST API /api/v1, MongoDB
+server/   Node.js + TypeScript, Express 5, REST API /api/v1, Supabase (PostgreSQL)
 web/      React + TypeScript (Vite) – SUPERADMIN, aktivace, firemní rozhraní
 docs/     dokumentace
 ```
@@ -33,13 +33,13 @@ docs/     dokumentace
 ## Požadavky
 
 - Node.js 20+ (CI používá 22)
-- MongoDB 6+ (pro vývoj stačí lokální instance)
+- Supabase nebo PostgreSQL 14+ (pro vývoj stačí lokální instance)
 
 ## Spuštění pro vývoj
 
 ```bash
 npm install
-# 1) MongoDB na mongodb://127.0.0.1:27017 (nebo nastavte MONGO_URL)
+# 1) PostgreSQL / Supabase v DATABASE_URL (výchozí postgres://postgres@127.0.0.1:5432/postgres)
 # 2) první administrátor (heslo se zadá interaktivně)
 npm run create-superadmin -w server -- --email vy@firma.cz --name "Jméno Příjmení"
 # 3) API (port 4000) a frontend (port 5173, proxy na /api)
@@ -60,11 +60,11 @@ Ve vývoji (`MAIL_TRANSPORT=log`, výchozí mimo produkci) se e-maily neodesíla
 ## Testy
 
 ```bash
-npm test          # Vitest + MongoDB (mongodb-memory-server)
+npm test          # Vitest + PostgreSQL
 npm run typecheck
 ```
 
-`mongodb-memory-server` si binárku MongoDB stáhne automaticky. V prostředí bez přístupu na `fastdl.mongodb.org` nastavte `MONGOMS_SYSTEM_BINARY=/cesta/k/mongod` nebo `TEST_MONGO_URL=mongodb://…` (použije se běžící instance; každý testovací soubor si vytvoří a smaže vlastní databázi).
+Testy potřebují běžící PostgreSQL v `TEST_DATABASE_URL` (výchozí `postgres://postgres@127.0.0.1:54322/postgres`, což je i port lokálního `supabase start`). Každý testovací soubor si vytvoří a smaže vlastní schéma.
 
 ## Produkce
 

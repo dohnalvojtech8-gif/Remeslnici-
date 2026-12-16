@@ -1,5 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
-import { MongoServerError, type ObjectId } from 'mongodb';
+import { DuplicateKeyError, type ObjectId } from './docstore.js';
 import { config } from '../config.js';
 import { col } from '../db.js';
 import { renderEmail, type Vars } from './emailRender.js';
@@ -62,7 +62,7 @@ export async function sendEmail(opts: {
   try {
     logId = (await col.emailLog().insertOne(entry)).insertedId;
   } catch (e) {
-    if (e instanceof MongoServerError && e.code === 11000) return { status: 'skipped', duplicate: true };
+    if (e instanceof DuplicateKeyError && e.code === 11000) return { status: 'skipped', duplicate: true };
     throw e;
   }
   const t = getTransport();

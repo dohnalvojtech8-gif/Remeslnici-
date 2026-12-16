@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ObjectId } from 'mongodb';
+import { ObjectId } from '../lib/docstore.js';
 import { z } from 'zod';
 import { getDb } from '../db.js';
 import { audit } from '../lib/audit.js';

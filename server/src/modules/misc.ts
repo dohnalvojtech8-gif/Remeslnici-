@@ -39,7 +39,7 @@ miscRouter.get('/email-log', async (req, res) => {
 
 /** Obsah e-mailu z vývojového transportu (MAIL_TRANSPORT=log). */
 miscRouter.get('/email-log/:id', async (req, res) => {
-  const { ObjectId } = await import('mongodb');
+  const { ObjectId } = await import('../lib/docstore.js');
   if (!ObjectId.isValid(req.params.id as string)) return res.status(400).json({ error: { code: 'INVALID_ID' } });
   const e = await col.emailLog().findOne({ _id: new ObjectId(req.params.id as string) });
   if (!e) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Nenalezeno' } });

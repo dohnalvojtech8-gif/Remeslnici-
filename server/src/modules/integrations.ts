@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { ObjectId } from 'mongodb';
+import { ObjectId } from '../lib/docstore.js';
 import { z } from 'zod';
 import { col, getDb, tenantScope } from '../db.js';
 import { audit } from '../lib/audit.js';

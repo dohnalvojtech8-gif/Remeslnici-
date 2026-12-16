@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express';
-import { ObjectId } from 'mongodb';
+import { ObjectId } from '../lib/docstore.js';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { config } from '../config.js';

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Router, type Request } from 'express';
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from '../lib/docstore.js';
 import PDFDocument from 'pdfkit';
 import { z } from 'zod';
 import { col, getDb } from '../db.js';

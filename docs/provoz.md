@@ -16,13 +16,13 @@ Při běhu více instancí jsou upomínky, automatizace i výstrahy chráněné 
 - Uchovává se posledních 14 záloh. Kontrolní součet SHA-256 je v kolekci `backups`.
 - **Ověření** (Superadmin → Zálohy → Ověřit obnovou) obnoví zálohu do dočasné databáze `restore_check_*`, porovná počty záznamů a dočasnou databázi smaže. Doporučeno aspoň jednou týdně.
 - **Obnova jedné firmy** nahradí data firmy ve firemních kolekcích stavem ze zálohy a odhlásí její uživatele. Vyžaduje roli superadmin a opsání ID firmy, zapisuje se do auditu.
-- Obnova celé databáze se provádí mimo aplikaci: dešifrovat zálohu (`decryptBuffer`), rozbalit gzip a nahrát kolekce přes `mongoimport` nebo skript.
-- Mimo aplikaci doporučujeme i zálohy na úrovni MongoDB (snapshoty, Atlas backup).
+- Obnova celé databáze se provádí mimo aplikaci: dešifrovat zálohu (`decryptBuffer`), rozbalit gzip a nahrát tabulky skriptem (každá kolekce = tabulka `id, doc jsonb`).
+- Mimo aplikaci doporučujeme i zálohy na úrovni Supabase (denní zálohy / Point-in-Time Recovery).
 
 ## Realtime (live podpora)
 Server-Sent Events běží v rámci jednoho procesu (`server/src/lib/realtime.ts`). Při více instancích za load balancerem:
 - buď zapnout sticky sessions pro `/api/v1/*/support/stream`,
-- nebo nahradit lokální EventEmitter sdílenou sběrnicí (MongoDB change streams nad `supportMessages` / Redis pub/sub).
+- nebo nahradit lokální EventEmitter sdílenou sběrnicí (PostgreSQL LISTEN/NOTIFY / Redis pub/sub).
 Reverzní proxy nesmí bufferovat odpověď (`X-Accel-Buffering: no` je nastaveno) a timeout spojení musí být delší než 25 s (ping).
 
 ## Monitoring

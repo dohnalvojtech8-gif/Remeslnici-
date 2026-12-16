@@ -2,6 +2,15 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze dle [SemVer](https://semver.org/lang/cs/).
 
+## [0.8.0] – 2026-12-16 · Supabase
+
+### Změněno
+- **Databáze je Supabase (PostgreSQL)** místo MongoDB. Nová datová vrstva `server/src/lib/docstore.ts`: každá kolekce je tabulka ve schématu `DB_SCHEMA` (výchozí `app`) se sloupcem `doc jsonb`, unikátní a částečné indexy jsou výrazové indexy Postgresu. Konfigurace `DATABASE_URL` + `DB_SCHEMA` (místo `MONGO_URL`/`MONGO_DB`).
+- Všechny tabulky mají zapnuté Row Level Security bez politik – veřejné Supabase API k nim nemá přístup; izolaci firem dál vynucuje `tenantScope()` na serveru.
+- Úklid vypršených relací, aktivačních výzev a obnov hesla dělá plánovač (dříve TTL indexy).
+- Hash historie předplatného se počítá z JSON se seřazenými klíči (nezávislé na pořadí klíčů v úložišti).
+- Testy a CI běží proti PostgreSQL.
+
 ## [0.7.0] – 2026-12-16 · Integrace, servis a platby
 
 ### Přidáno
@@ -118,5 +127,5 @@ Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), ve
 - **Dashboard SUPERADMIN** s nastavitelnými widgety (pořadí, velikost, skrytí, období), MRR/ARR, expirace, neuhrazené platby, registrace, aktivity a technický stav; globální vyhledávání.
 - **Frontend** v React + TypeScript s vlastní vizuální identitou „Industrial Editorial“, responzivní (desktop, notebook, tablet, mobil 390/360 px – na mobilu seznamy místo tabulek).
 - Základ firemního rozhraní: přihlášení majitele, obnova hesla, úvodní stránka firmy.
-- Testy (Vitest + MongoDB): izolace tenantů, jednorázovost licencí včetně souběhu, pozastavení/obnovení, 2FA a brute-force, historie a její integrita, hromadné operace, idempotence upomínek, šablony, QR a PDF.
+- Testy (Vitest): izolace tenantů, jednorázovost licencí včetně souběhu, pozastavení/obnovení, 2FA a brute-force, historie a její integrita, hromadné operace, idempotence upomínek, šablony, QR a PDF.
 - CI workflow pro GitHub Actions.

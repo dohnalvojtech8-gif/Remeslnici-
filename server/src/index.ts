@@ -6,14 +6,14 @@ import { recordDeployment } from './services/release.js';
 import { startScheduler, stopScheduler } from './services/scheduler.js';
 
 async function main() {
-  // Bez nastavené databáze (produkce bez MONGO_URL) běží jen web s upozorněním – API vrací 503.
-  const dbConfigured = !config.isProd || !!process.env.MONGO_URL;
+  // Bez nastavené databáze (produkce bez DATABASE_URL) běží jen web s upozorněním – API vrací 503.
+  const dbConfigured = !config.isProd || !!process.env.DATABASE_URL;
   if (dbConfigured) {
-    await connectDb(config.mongoUrl, config.mongoDb);
+    await connectDb(config.databaseUrl, config.dbSchema);
     await ensureDefaultTemplates();
     await recordDeployment().catch((e) => console.error('[deploy]', e));
   } else {
-    console.warn('[api] MONGO_URL není nastaveno – aplikace běží bez databáze (jen ukázka rozhraní).');
+    console.warn('[api] DATABASE_URL není nastaveno – aplikace běží bez databáze (jen ukázka rozhraní).');
   }
   const app = createApp();
   const server = app.listen(config.port, () => {

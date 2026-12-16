@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { Collection, ObjectId } from 'mongodb';
+import type { Collection, ObjectId } from './docstore.js';
 import * as OTPAuth from 'otpauth';
 import { col } from '../db.js';
 import { decrypt, getDummyHash, verifyPassword } from './crypto.js';

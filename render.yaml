@@ -1,5 +1,5 @@
-# Nasazení na Render (Blueprint). MongoDB není součástí – použijte např. MongoDB Atlas
-# a vložte connection string do MONGO_URL v nastavení služby.
+# Nasazení na Render (Blueprint). Databáze je Supabase (PostgreSQL) – připojovací
+# adresu (Session pooler, port 5432) vložte do DATABASE_URL v nastavení služby.
 services:
   - type: web
     name: remeslnici
@@ -13,10 +13,10 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      - key: MONGO_URL
+      - key: DATABASE_URL
         sync: false
-      - key: MONGO_DB
-        value: remeslnici
+      - key: DB_SCHEMA
+        value: app
       - key: APP_URL
         sync: false
       - key: EMPLOYEE_APP_URL

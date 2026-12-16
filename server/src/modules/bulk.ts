@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { MongoServerError } from 'mongodb';
+import { DuplicateKeyError } from '../lib/docstore.js';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { col } from '../db.js';
@@ -146,7 +146,7 @@ bulkRouter.post('/execute', async (req, res) => {
       })
     ).insertedId;
   } catch (e) {
-    if (e instanceof MongoServerError && e.code === 11000) throw conflict('ALREADY_EXECUTED', 'Tato hromadná operace již byla provedena');
+    if (e instanceof DuplicateKeyError && e.code === 11000) throw conflict('ALREADY_EXECUTED', 'Tato hromadná operace již byla provedena');
     throw e;
   }
   await audit(actor, `bulk.${type}`, { target: jobId.toHexString(), ip: req.ip, detail: { count: b.tenantIds.length, params: b.params } });
@@ -172,7 +172,7 @@ bulkRouter.post('/execute', async (req, res) => {
   res.json({ jobId, results });
 });
 
-async function runOne(t: Tenant, p: Params, actor: Actor, jobId: import('mongodb').ObjectId) {
+async function runOne(t: Tenant, p: Params, actor: Actor, jobId: import('../lib/docstore.js').ObjectId) {
   switch (p.type) {
     case 'email': {
       const out = await renderBulkEmail(t, p);

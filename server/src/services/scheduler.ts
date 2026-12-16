@@ -29,6 +29,13 @@ export async function runScheduler(now = new Date()) {
   let reminders = 0;
   let skippedDuplicates = 0;
 
+  // Úklid krátkodobých záznamů (relace, aktivační výzvy, obnovy hesla) po vypršení.
+  await Promise.all([
+    col.sessions().deleteMany({ expiresAt: { $lte: now } }),
+    col.activationChallenges().deleteMany({ expiresAt: { $lte: new Date(now.getTime() - 3600_000) } }),
+    col.passwordResets().deleteMany({ expiresAt: { $lte: new Date(now.getTime() - 86_400_000) } }),
+  ]);
+
   const expiredSubs = await col.subscriptions().find({ expiresAt: { $lte: now } }, { projection: { tenantId: 1 } }).toArray();
   for (const s of expiredSubs) if (await markExpired(s.tenantId, systemActor)) expired++;
 

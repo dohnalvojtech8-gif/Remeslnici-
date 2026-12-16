@@ -35,8 +35,8 @@ export const config = {
   isProd,
   isTest,
   port: Number(env('PORT', '4000')),
-  mongoUrl: env('MONGO_URL', 'mongodb://127.0.0.1:27017'),
-  mongoDb: env('MONGO_DB', 'remeslnici'),
+  databaseUrl: env('DATABASE_URL', 'postgres://postgres@127.0.0.1:5432/postgres'),
+  dbSchema: env('DB_SCHEMA', 'app'),
   /** Veřejná URL webu (SUPERADMIN, firemní rozhraní, aktivace). */
   appUrl: env('APP_URL', 'http://localhost:5173'),
   /** Veřejná URL společné zaměstnanecké aplikace (stabilní, veřejný QR kód). */

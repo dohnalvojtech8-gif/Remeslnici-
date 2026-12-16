@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import { ObjectId, type Filter } from 'mongodb';
+import { ObjectId, type Filter } from './docstore.js';
 import { badRequest, notFound } from './errors.js';
 import { can } from './permissions.js';
 import type { Project, ProjectAssignment } from '../types.js';

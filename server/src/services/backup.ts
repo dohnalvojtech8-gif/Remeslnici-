@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { EJSON } from 'bson';
-import { ObjectId, type Document } from 'mongodb';
+import { ObjectId, type Document } from '../lib/docstore.js';
 import { getClient, getDb, TENANT_COLLECTIONS } from '../db.js';
 import { decryptBuffer, encryptBuffer } from '../lib/crypto.js';
 import { recordEvent } from '../lib/metrics.js';

@@ -1,13 +1,14 @@
-import { MongoClient, type Db, type Collection, type Document, type Filter, type OptionalUnlessRequiredId } from 'mongodb';
+import { DocClient, type Db, type Collection, type Document, type Filter, type OptionalUnlessRequiredId } from './lib/docstore.js';
 import type * as T from './types.js';
 
-let client: MongoClient | null = null;
+let client: DocClient | null = null;
 let db: Db | null = null;
 
-export async function connectDb(url: string, dbName: string): Promise<Db> {
-  client = new MongoClient(url);
-  await client.connect();
-  db = client.db(dbName);
+/** Připojení k PostgreSQL (Supabase). `schema` = databázové schéma aplikace. */
+export async function connectDb(url: string, schema: string): Promise<Db> {
+  client = new DocClient(url);
+  db = client.db(schema);
+  await db.command({ ping: 1 });
   await ensureIndexes(db);
   return db;
 }
@@ -17,12 +18,12 @@ export function isDbReady() {
 }
 
 export async function closeDb() {
-  await client?.close();
+  await client?.close().catch(() => null);
   client = null;
   db = null;
 }
 
-export function getClient(): MongoClient {
+export function getClient(): DocClient {
   if (!client) throw new Error('Databáze není připojena');
   return client;
 }

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import QRCode from 'qrcode';
-import { ObjectId } from 'mongodb';
+import { ObjectId } from '../lib/docstore.js';
 import { col } from '../db.js';
 import { audit, systemActor } from '../lib/audit.js';
 import { badRequest, HttpError, notFound } from '../lib/errors.js';

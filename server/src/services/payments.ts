@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from '../lib/docstore.js';
 import { config } from '../config.js';
 import { col } from '../db.js';
 import { audit, systemActor } from '../lib/audit.js';

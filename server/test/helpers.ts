@@ -12,7 +12,7 @@ export type Agent = ReturnType<typeof request.agent>;
 let app: ReturnType<typeof createApp>;
 
 export async function setupDb() {
-  await connectDb(inject('mongoUri'), `test_${crypto.randomBytes(6).toString('hex')}`);
+  await connectDb(inject('databaseUrl'), `test_${crypto.randomBytes(6).toString('hex')}`);
   await ensureDefaultTemplates();
   app = createApp();
 }

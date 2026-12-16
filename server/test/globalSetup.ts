@@ -1,28 +1,12 @@
-import fs from 'node:fs';
 import type { TestProject } from 'vitest/node';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 
-let mongod: MongoMemoryServer | undefined;
-
+/** Testy běží proti PostgreSQL; každý testovací soubor dostane vlastní schéma. */
 export async function setup(project: TestProject) {
-  // V prostředí bez přístupu k fastdl.mongodb.org lze použít lokální binárku.
-  if (!process.env.MONGOMS_SYSTEM_BINARY && fs.existsSync('/opt/mongodb/mongod')) {
-    process.env.MONGOMS_SYSTEM_BINARY = '/opt/mongodb/mongod';
-  }
-  if (process.env.TEST_MONGO_URL) {
-    project.provide('mongoUri', process.env.TEST_MONGO_URL);
-    return;
-  }
-  mongod = await MongoMemoryServer.create();
-  project.provide('mongoUri', mongod.getUri());
-}
-
-export async function teardown() {
-  await mongod?.stop();
+  project.provide('databaseUrl', process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:54322/postgres');
 }
 
 declare module 'vitest' {
   export interface ProvidedContext {
-    mongoUri: string;
+    databaseUrl: string;
   }
 }

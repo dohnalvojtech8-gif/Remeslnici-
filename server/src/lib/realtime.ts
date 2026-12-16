@@ -4,7 +4,7 @@ import type { Request, Response } from 'express';
 /**
  * Realtime události (live podpora, upozornění) přes Server-Sent Events.
  * Běží v rámci procesu; při více instancích je nutné přidat sdílenou sběrnici
- * (např. MongoDB change streams nebo Redis pub/sub) – viz docs/provoz.md.
+ * (např. PostgreSQL LISTEN/NOTIFY nebo Redis pub/sub) – viz docs/provoz.md.
  */
 export interface RtEvent { channel: 'support' | 'notifications'; tenantId: string | null; userId?: string | null; ticketId?: string; kind: string; data?: unknown }
 const bus = new EventEmitter();

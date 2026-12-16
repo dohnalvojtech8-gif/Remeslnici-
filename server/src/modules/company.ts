@@ -90,7 +90,7 @@ companyRouter.get('/users', requirePerm('employees:view'), async (req, res) => {
 });
 
 companyRouter.get('/users/:id', requirePerm('employees:view'), async (req, res) => {
-  const { ObjectId } = await import('mongodb');
+  const { ObjectId } = await import('../lib/docstore.js');
   const id = req.params.id as string;
   if (!ObjectId.isValid(id)) throw badRequest('INVALID_ID', 'Neplatné ID');
   const user = await req.scope!.findOne<TenantUser>('users', { _id: new ObjectId(id) });

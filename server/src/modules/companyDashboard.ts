@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from '../lib/docstore.js';
 import { can } from '../lib/permissions.js';
 import { assignedProjectIds, dayEnd, dayStart, deadlineState, recordScope, seesAllProjects, userName } from '../lib/projectAccess.js';
 import type { AttendanceRecord, Expense, Leave, Material, MaterialMovement, Notification, Project, Task, TenantUser } from '../types.js';

@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from './lib/docstore.js';
 
 export type Actor =
   | { kind: 'admin'; id: string; email: string }

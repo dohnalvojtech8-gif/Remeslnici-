@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from './docstore.js';
 import { getDb } from '../db.js';
 
 /**

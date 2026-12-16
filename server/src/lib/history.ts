@@ -1,12 +1,22 @@
-import { MongoServerError } from 'mongodb';
+import { DuplicateKeyError } from './docstore.js';
 import { col } from '../db.js';
 import { sha256 } from './crypto.js';
 import type { Actor, SubscriptionEventType, SubscriptionHistoryEntry } from '../types.js';
 
 const GENESIS = '0'.repeat(64);
 
+/** JSON se seřazenými klíči – nezávislé na pořadí klíčů v úložišti (JSONB). */
+function stable(v: unknown): unknown {
+  if (v instanceof Date) return v.toISOString();
+  if (Array.isArray(v)) return v.map(stable);
+  if (v && typeof v === 'object' && typeof (v as { toHexString?: unknown }).toHexString !== 'function') {
+    return Object.fromEntries(Object.keys(v).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => [k, stable((v as Record<string, unknown>)[k])]));
+  }
+  return v;
+}
+
 function canonical(entry: Omit<SubscriptionHistoryEntry, '_id' | 'hash'>): string {
-  return JSON.stringify({
+  return JSON.stringify(stable({
     tenantId: entry.tenantId,
     seq: entry.seq,
     type: entry.type,
@@ -15,7 +25,7 @@ function canonical(entry: Omit<SubscriptionHistoryEntry, '_id' | 'hash'>): strin
     data: entry.data,
     note: entry.note ?? null,
     prevHash: entry.prevHash,
-  });
+  }));
 }
 
 /**
@@ -47,7 +57,7 @@ export async function appendHistory(
       await col.subscriptionHistory().insertOne(entry);
       return entry;
     } catch (e) {
-      if (e instanceof MongoServerError && e.code === 11000) continue; // souběžný zápis – zkusit znovu
+      if (e instanceof DuplicateKeyError && e.code === 11000) continue; // souběžný zápis – zkusit znovu
       throw e;
     }
   }

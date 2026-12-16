@@ -1,6 +1,6 @@
 import path from 'node:path';
 import express, { Router, type Request } from 'express';
-import type { ObjectId } from 'mongodb';
+import type { ObjectId } from '../lib/docstore.js';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { audit } from '../lib/audit.js';
