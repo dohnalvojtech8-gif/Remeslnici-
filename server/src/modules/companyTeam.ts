@@ -222,7 +222,7 @@ export const MENU_ITEMS: { id: string; label: string; perm?: string; module?: st
   { id: 'attendance', label: 'Docházka', perm: 'attendance:view|attendance:create' },
   { id: 'materials', label: 'Materiál', perm: 'materials:view|materials:create' },
   { id: 'expenses', label: 'Výdaje', perm: 'expenses:view|expenses:create' },
-  { id: 'finance', label: 'Finance', perm: 'finance:view' },
+  { id: 'finance', label: 'Finance', perm: 'finance:view|invoices:view' },
   { id: 'statistics', label: 'Statistiky', perm: 'statistics:view' },
   { id: 'offers', label: 'Produkty a nabídky', module: 'partner_offers' },
   { id: 'settings', label: 'Nastavení', perm: 'settings:view' },

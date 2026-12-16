@@ -591,3 +591,49 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
   .app-tabs { left: 50%; right: auto; width: 640px; transform: translateX(-50%); border-left: var(--line); border-right: var(--line); }
 }
 body:has(.app-shell) .toast { bottom: calc(80px + env(safe-area-inset-bottom)); left: var(--space-4); right: var(--space-4); max-width: none; }
+
+/* ================================================================ Etapa 5: finance */
+.filters { flex-wrap: wrap; }
+.filters .field { min-width: 140px; flex: 1 1 140px; }
+.export-btns { display: flex; align-items: center; gap: var(--space-2); justify-content: flex-end; margin: 0 0 var(--space-4); }
+.row-between { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.row-between .actions { display: flex; gap: var(--space-2); padding-bottom: var(--space-4); }
+.stat-value.num, .num { font-variant-numeric: tabular-nums; }
+.stat-value.neg { color: var(--error); }
+.stats + .sub-h, .sub-h { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: var(--space-6) 0 var(--space-3); }
+.chart-box { position: relative; background: var(--white); border: var(--line); padding: var(--space-4); margin-bottom: var(--space-5); }
+.chart-box svg { width: 100%; height: auto; display: block; margin-top: var(--space-2); }
+.chart-box .axis { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.chart-tip { position: absolute; top: 44px; transform: translateX(-50%); background: var(--ink); color: var(--warm); padding: 8px 12px; font-size: 12px; pointer-events: none; white-space: nowrap; z-index: 5; }
+.chart-tip i, .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.chart-tip .muted { color: rgba(245, 243, 238, .7); }
+.fin-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: var(--space-6); align-items: start; }
+.cat-list { background: var(--white); border: var(--line); padding: var(--space-3) var(--space-4); }
+.cat-row { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-3); padding: 6px 0; font-size: 14px; }
+.cat-bar { grid-column: 1 / -1; height: 4px; background: var(--grey); }
+.cat-bar i { display: block; height: 100%; background: var(--copper); }
+table.data.compact { margin-bottom: var(--space-3); }
+table.data.compact td, table.data.compact th { padding: 8px 10px; }
+.rate-input { width: 110px; text-align: right; min-height: 36px !important; }
+fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+.inv-items { border: var(--line); background: var(--white); padding: var(--space-3); margin-bottom: var(--space-3); }
+.inv-item { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, .7fr) minmax(0, .6fr) minmax(0, 1.1fr) minmax(0, 1.05fr) minmax(0, 1.1fr) 28px; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
+.inv-item.head { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.inv-item input, .inv-item select { min-height: 38px; padding: 6px 8px; width: 100%; min-width: 0; }
+.inv-item > .num { text-align: right; font-size: 13px; white-space: nowrap; }
+.stats + .table-wrap, .stats + .mobile-list + .table-wrap, .stats ~ .table-wrap { margin-top: var(--space-4); }
+.inv-totals { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-bottom: var(--space-4); }
+.inv-totals div { display: flex; gap: var(--space-5); min-width: 260px; justify-content: space-between; }
+.inv-totals .grand { font-size: 20px; border-top: 2px solid var(--ink); padding-top: 6px; font-family: var(--font-display); }
+.form-row.align-end { align-items: flex-end; }
+.btn.danger { color: var(--error); }
+.mono { font-family: var(--font-mono); }
+.copper-text { color: var(--copper); font-weight: 600; }
+.hbar { white-space: nowrap; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.hbar span { display: block; height: 6px; max-width: 120px; flex: 0 0 auto; background: var(--ink); border-radius: 0 3px 3px 0; }
+@media (max-width: 900px) {
+  .fin-split { grid-template-columns: 1fr; }
+  .inv-item { grid-template-columns: 1fr 1fr; }
+  .inv-item.head { display: none; }
+  .inv-item > :first-child { grid-column: 1 / -1; }
+}

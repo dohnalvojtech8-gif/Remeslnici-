@@ -2,6 +2,20 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze dle [SemVer](https://semver.org/lang/cs/).
 
+## [0.5.0] – 2026-12-16 · Etapa 5 – Finance
+
+### Přidáno
+- **Faktury** (modul Faktury): koncept → vystavení s číslem z nepřerušené řady firmy (atomické počítadlo, např. FV20260001) → částečné i plné úhrady → uhrazeno; storno jen bez plateb s důvodem; vystavenou fakturu nelze měnit. DPH po sazbách 21/12/0 % počítá server, podpora neplátce DPH. PDF faktury s QR Platbou, export CSV, historie každé faktury.
+- **Fakturační údaje firmy**: číslo účtu, IBAN, plátce DPH, splatnost, předpona řady, poznámka; dodavatel se při vystavení zafixuje na faktuře.
+- **Finanční přehled** (modul Finance): tržby bez DPH, přijaté platby, náklady (práce, materiál, výdaje), zisk a marže, pohledávky a faktury po splatnosti, graf a tabulka po měsících, výdaje podle kategorií. Filtry: období, stavba, stavbyvedoucí, zaměstnanec, kategorie výdajů, dodavatel.
+- **Nákladovost staveb**: práce (docházka × nákladová sazba), materiál (spotřeba − vrácení × cena), schválené výdaje, tržby, zisk, marže, čerpání rozpočtu; detail stavby s prací po lidech, plánem vs. skutečností materiálu a fakturami; režie bez stavby zvlášť.
+- **Nákladové sazby zaměstnanců** (Kč/h) a výchozí sazba – vidí a mění jen oprávnění financí, nejsou součástí profilu zaměstnance.
+- **Statistiky**: výkonnost zaměstnanců – odpracované hodiny, dny, přesčasy, stavby, zápisy, materiál, výdaje; náklad práce jen s oprávněním financí.
+- **Exporty CSV, Excel (.xlsx) a PDF** pro finanční přehled, nákladovost staveb a statistiky zaměstnanců (ochrana proti vzorcům v CSV i Excelu), každý export se zapisuje do auditu.
+
+### Opraveno
+- CSV export přidával apostrof před záporná čísla.
+
 ## [0.4.1] – 2026-12-16 · Zaměstnanecká aplikace (PWA)
 
 ### Přidáno

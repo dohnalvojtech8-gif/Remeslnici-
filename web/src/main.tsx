@@ -38,6 +38,8 @@ import { Planning } from './pages/company/Planning';
 import { Attendance } from './pages/company/Attendance';
 import { Materials } from './pages/company/Materials';
 import { Expenses } from './pages/company/Expenses';
+import { Finance } from './pages/company/Finance';
+import { Statistics } from './pages/company/Statistics';
 import { Invitation } from './pages/public/Invitation';
 import { EmployeeApp } from './pages/app/EmployeeApp';
 import { registerServiceWorker } from './lib/pwa';
@@ -100,6 +102,8 @@ function CompanyRoutes() {
           <Route path="dochazka" element={<Attendance />} />
           <Route path="material" element={<Materials />} />
           <Route path="vydaje" element={<Expenses />} />
+          <Route path="finance" element={<Finance />} />
+          <Route path="statistiky" element={<RequirePerm perm="statistics:view"><Statistics /></RequirePerm>} />
           <Route path="nastaveni" element={<RequirePerm perm="settings:view"><CompanySettings /></RequirePerm>} />
           <Route path="*" element={<CompanyHome />} />
         </Route>
