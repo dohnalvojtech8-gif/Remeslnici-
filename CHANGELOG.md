@@ -2,6 +2,16 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze dle [SemVer](https://semver.org/lang/cs/).
 
+## [0.4.0] – 2026-12-16 · Etapa 4 – Provoz stavby
+
+### Přidáno
+- **Docházka** (modul Docházka): příchod, přestávka, odchod; poloha jen s modulem GPS a se souhlasem; offline zápis s původním časem a ochranou proti duplicitě (`clientId`). Ruční zápis a oprava jen s důvodem a historií změn; hromadné schválení / zamítnutí (vlastní záznamy smí schválit jen majitel); souhrn odpracovaných hodin a přesčasů nad nastavenou délku dne; export CSV (Excel, ochrana proti vzorcům).
+- **Materiál** (modul Materiál): katalog, pohyby nákup / dodání na stavbu / spotřeba / vrácení / odpis / převod, stav skladu a bilance na stavbě, oprava a storno s důvodem, export CSV; ochrana proti dvojímu zápisu i na úrovni databáze (QA bod 7).
+- **Výdaje a účtenky**: koncept → ke schválení → schváleno / zamítnuto / vráceno k doplnění → proplaceno; foto účtenky z mobilu, limity schvalování podle role (stavbyvedoucí 20 000 Kč, vedoucí 5 000 Kč, majitel bez limitu), nikdo neschvaluje vlastní výdaj; export CSV.
+- **Pracovní zápisy na stavbě** (záložka Zápisy) včetně fotek a schválení.
+- **Hlasové zápisy**: diktování v prohlížeči (čeština), záznam zvuku, návrh hodin / materiálu / poznámky. S klíčem `ANTHROPIC_API_KEY` návrh připraví Claude, jinak pravidlový parser. Nic se neuloží bez potvrzení zaměstnancem.
+- Upozornění při odeslání, schválení a vrácení výdajů a docházky.
+
 ## [0.3.0] – 2026-12-16 · Etapa 3 – Stavby a plánování
 
 ### Přidáno

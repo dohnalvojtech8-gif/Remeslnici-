@@ -219,9 +219,9 @@ export const MENU_ITEMS: { id: string; label: string; perm?: string; module?: st
   { id: 'projects', label: 'Stavby', perm: 'projects:view' },
   { id: 'planning', label: 'Plánování', perm: 'planning:view' },
   { id: 'employees', label: 'Zaměstnanci', perm: 'employees:view' },
-  { id: 'attendance', label: 'Docházka', perm: 'attendance:view' },
-  { id: 'materials', label: 'Materiál', perm: 'materials:view' },
-  { id: 'expenses', label: 'Výdaje', perm: 'expenses:view' },
+  { id: 'attendance', label: 'Docházka', perm: 'attendance:view|attendance:create' },
+  { id: 'materials', label: 'Materiál', perm: 'materials:view|materials:create' },
+  { id: 'expenses', label: 'Výdaje', perm: 'expenses:view|expenses:create' },
   { id: 'finance', label: 'Finance', perm: 'finance:view' },
   { id: 'statistics', label: 'Statistiky', perm: 'statistics:view' },
   { id: 'offers', label: 'Produkty a nabídky', module: 'partner_offers' },
@@ -253,7 +253,7 @@ export const DEFAULT_COMPANY_CONFIG: CompanyConfig = {
  * (přizpůsobení nemůže odemknout nepovolený modul).
  */
 export function navFor(req: Request, cfg: CompanyConfig) {
-  const allowed = (m: (typeof MENU_ITEMS)[number]) => (!m.perm || can(req, m.perm)) && (!m.module || req.effectiveModules!.includes(m.module as never));
+  const allowed = (m: (typeof MENU_ITEMS)[number]) => (!m.perm || m.perm.split('|').some((x) => can(req, x))) && (!m.module || req.effectiveModules!.includes(m.module as never));
   const known = new Map(MENU_ITEMS.map((m) => [m.id, m]));
   const ordered = [...cfg.menu.filter((m) => known.has(m.id)), ...MENU_ITEMS.filter((m) => !cfg.menu.some((c) => c.id === m.id)).map((m) => ({ id: m.id, hidden: false }))];
   return ordered.filter((m) => !m.hidden && allowed(known.get(m.id)!)).map((m) => ({ id: m.id, label: known.get(m.id)!.label }));
@@ -268,7 +268,7 @@ teamRouter.get('/config', async (req, res) => {
   res.json({
     branding: t.branding,
     config: companyConfig(req),
-    menuItems: MENU_ITEMS.map((m) => ({ ...m, available: (!m.perm || can(req, m.perm)) && (!m.module || req.effectiveModules!.includes(m.module as never)) })),
+    menuItems: MENU_ITEMS.map((m) => ({ ...m, available: (!m.perm || m.perm.split('|').some((x) => can(req, x))) && (!m.module || req.effectiveModules!.includes(m.module as never)) })),
     widgets: COMPANY_WIDGETS,
   });
 });

@@ -8,8 +8,9 @@ import { collisionText, PROJECT_STATUS, type Assignment, type Collision, type Pr
 import { useApi } from '../../lib/useApi';
 import type { Employee } from './Employees';
 import { DeadlineBadge, ProjectForm } from './Projects';
+import { MaterialsTab, WorklogsTab } from './ProjectOps';
 
-type Tab = 'overview' | 'team' | 'tasks' | 'photos' | 'documents' | 'history';
+type Tab = 'overview' | 'team' | 'tasks' | 'logs' | 'materials' | 'photos' | 'documents' | 'history';
 
 export function ProjectDetail() {
   const { id } = useParams();
@@ -48,6 +49,8 @@ export function ProjectDetail() {
     { id: 'overview', label: 'Přehled' },
     { id: 'team', label: `Tým (${new Set(p.assignments.map((a) => a.userId)).size})` },
     ...(can('tasks:view') ? [{ id: 'tasks' as const, label: `Úkoly (${(p.taskCounts.open ?? 0) + (p.taskCounts.in_progress ?? 0)})` }] : []),
+    { id: 'logs', label: 'Zápisy' },
+    ...(hasModule('materials') ? [{ id: 'materials' as const, label: 'Materiál' }] : []),
     ...(hasModule('photos') ? [{ id: 'photos' as const, label: `Fotky (${p.fileCounts.photo ?? 0})` }] : []),
     { id: 'documents', label: `Dokumenty (${p.fileCounts.document ?? 0})` },
     { id: 'history', label: 'Historie' },
@@ -113,6 +116,8 @@ export function ProjectDetail() {
       )}
       {tab === 'team' && <TeamTab p={p} closed={closed} onChange={reload} />}
       {tab === 'tasks' && <TasksTab p={p} />}
+      {tab === 'logs' && <WorklogsTab p={p} />}
+      {tab === 'materials' && <MaterialsTab p={p} />}
       {tab === 'photos' && <FilesTab p={p} category="photo" />}
       {tab === 'documents' && <FilesTab p={p} category="document" />}
       {tab === 'history' && <HistoryTab id={p.id} />}
