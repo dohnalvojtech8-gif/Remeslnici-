@@ -1,0 +1,121 @@
+import { MongoClient, type Db, type Collection, type Document, type Filter, type OptionalUnlessRequiredId } from 'mongodb';
+import type * as T from './types.js';
+
+let client: MongoClient | null = null;
+let db: Db | null = null;
+
+export async function connectDb(url: string, dbName: string): Promise<Db> {
+  client = new MongoClient(url);
+  await client.connect();
+  db = client.db(dbName);
+  await ensureIndexes(db);
+  return db;
+}
+
+export async function closeDb() {
+  await client?.close();
+  client = null;
+  db = null;
+}
+
+export function getDb(): Db {
+  if (!db) throw new Error('Databáze není připojena');
+  return db;
+}
+
+export const col = {
+  admins: () => getDb().collection<T.Admin>('admins'),
+  users: () => getDb().collection<T.TenantUser>('users'),
+  sessions: () => getDb().collection<T.Session>('sessions'),
+  loginEvents: () => getDb().collection<T.LoginEvent>('loginEvents'),
+  plans: () => getDb().collection<T.Plan>('plans'),
+  tenants: () => getDb().collection<T.Tenant>('tenants'),
+  subscriptions: () => getDb().collection<T.Subscription>('subscriptions'),
+  subscriptionHistory: () => getDb().collection<T.SubscriptionHistoryEntry>('subscriptionHistory'),
+  payments: () => getDb().collection<T.Payment>('payments'),
+  licenses: () => getDb().collection<T.License>('licenses'),
+  activationEvents: () => getDb().collection<T.ActivationEvent>('activationEvents'),
+  activationChallenges: () => getDb().collection<T.ActivationChallenge>('activationChallenges'),
+  emailTemplates: () => getDb().collection<T.EmailTemplate>('emailTemplates'),
+  emailTemplateVersions: () => getDb().collection<T.EmailTemplateVersion>('emailTemplateVersions'),
+  emailLog: () => getDb().collection<T.EmailLogEntry>('emailLog'),
+  bulkJobs: () => getDb().collection<T.BulkJob>('bulkJobs'),
+  auditLogs: () => getDb().collection<T.AuditLog>('auditLogs'),
+  passwordResets: () => getDb().collection<T.PasswordReset>('passwordResets'),
+  settings: () => getDb().collection<T.Setting>('settings'),
+  projects: () => getDb().collection<Document & { tenantId: string }>('projects'),
+};
+
+/**
+ * Kolekce obsahující zákaznická (firemní) data. Každý dokument MUSÍ nést tenantId.
+ * Přístup z firemního kontextu je možný výhradně přes `tenantScope()`.
+ */
+export const TENANT_COLLECTIONS = ['users', 'subscriptions', 'payments', 'projects'] as const;
+type TenantCollectionName = (typeof TENANT_COLLECTIONS)[number];
+
+/**
+ * Serverově vynucená izolace dat: všechny dotazy i zápisy dostanou tenantId
+ * ze serverové session. Hodnota tenantId z klienta se nikdy nepoužije
+ * (případný tenantId ve filtru/dokumentu je přepsán).
+ */
+export function tenantScope(tenantId: string) {
+  if (!tenantId || typeof tenantId !== 'string') throw new Error('tenantScope vyžaduje tenantId');
+  function c<D extends Document>(name: TenantCollectionName): Collection<D> {
+    return getDb().collection<D>(name);
+  }
+  const scopeFilter = <D extends Document>(filter: Filter<D> = {}) => ({ ...filter, tenantId }) as Filter<D>;
+  return {
+    tenantId,
+    find<D extends Document>(name: TenantCollectionName, filter?: Filter<D>) {
+      return c<D>(name).find(scopeFilter(filter));
+    },
+    findOne<D extends Document>(name: TenantCollectionName, filter?: Filter<D>) {
+      return c<D>(name).findOne(scopeFilter(filter));
+    },
+    count<D extends Document>(name: TenantCollectionName, filter?: Filter<D>) {
+      return c<D>(name).countDocuments(scopeFilter(filter));
+    },
+    insertOne<D extends Document>(name: TenantCollectionName, doc: OptionalUnlessRequiredId<D>) {
+      return c<D>(name).insertOne({ ...doc, tenantId } as OptionalUnlessRequiredId<D>);
+    },
+    async updateOne<D extends Document>(name: TenantCollectionName, filter: Filter<D>, update: Document) {
+      const set = (update.$set ?? {}) as Record<string, unknown>;
+      if ('tenantId' in set) throw new Error('tenantId nelze měnit');
+      return c<D>(name).updateOne(scopeFilter(filter), update);
+    },
+  };
+}
+
+async function ensureIndexes(d: Db) {
+  await Promise.all([
+    d.collection('admins').createIndex({ email: 1 }, { unique: true }),
+    d.collection('users').createIndex({ email: 1 }, { unique: true }),
+    d.collection('users').createIndex({ tenantId: 1, role: 1 }),
+    d.collection('sessions').createIndex({ tokenHash: 1 }, { unique: true }),
+    d.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    d.collection('loginEvents').createIndex({ subjectId: 1, at: -1 }),
+    d.collection('loginEvents').createIndex({ tenantId: 1, at: -1 }),
+    d.collection('plans').createIndex({ code: 1 }, { unique: true }),
+    d.collection('tenants').createIndex({ ico: 1 }),
+    d.collection('tenants').createIndex({ status: 1 }),
+    d.collection('tenants').createIndex({ companyName: 'text', email: 'text', ico: 'text', contactName: 'text' }),
+    d.collection('subscriptions').createIndex({ tenantId: 1 }, { unique: true }),
+    d.collection('subscriptions').createIndex({ expiresAt: 1 }),
+    d.collection('subscriptionHistory').createIndex({ tenantId: 1, seq: 1 }, { unique: true }),
+    d.collection('payments').createIndex({ tenantId: 1, dueDate: -1 }),
+    d.collection('licenses').createIndex({ keyHash: 1 }, { unique: true }),
+    d.collection('licenses').createIndex({ tenantId: 1, createdAt: -1 }),
+    d.collection('activationEvents').createIndex({ tenantId: 1, at: -1 }),
+    d.collection('activationChallenges').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 }),
+    d.collection('emailTemplates').createIndex({ key: 1, variant: 1 }, { unique: true }),
+    d.collection('emailTemplateVersions').createIndex({ templateId: 1, version: -1 }),
+    d.collection('emailLog').createIndex({ idempotencyKey: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }),
+    d.collection('emailLog').createIndex({ tenantId: 1, at: -1 }),
+    d.collection('bulkJobs').createIndex({ confirmationHash: 1 }, { unique: true, sparse: true }),
+    d.collection('auditLogs').createIndex({ at: -1 }),
+    d.collection('auditLogs').createIndex({ tenantId: 1, at: -1 }),
+    d.collection('passwordResets').createIndex({ tokenHash: 1 }, { unique: true }),
+    d.collection('passwordResets').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 86400 }),
+    d.collection('projects').createIndex({ tenantId: 1 }),
+  ]);
+}
