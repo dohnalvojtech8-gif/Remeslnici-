@@ -48,7 +48,8 @@ Ukončený pronájem drží data `RETENTION_DAYS` (výchozí 90). Plánovač pak
 ## Platby a automatická obnova
 - Adaptér `server/src/services/payments.ts`: rozhraní `PaymentProvider` (`checkout`, volitelně `parseWebhook`), registr `registerProvider`, výběr `PAYMENT_PROVIDER`.
 - Výchozí `bank_transfer`: QR platba (SPAYD) na `PLATFORM_IBAN`, variabilní symbol RRMM + 6 číslic (unikátní index). Párování převodů zatím ručně (detail firmy → Platby → Označit jako zaplacené).
-- Napojení brány (GoPay, Comgate, Stripe…): nová implementace `PaymentProvider` + přístupy v proměnných prostředí; notifikace na `POST /api/v1/payments/webhook/<id>` (bez CSRF, ověření podpisu v adaptéru, opakovaná notifikace nic nezmění).
+- **GoPay** (`PAYMENT_PROVIDER=gopay`, `GOPAY_GOID`, `GOPAY_CLIENT_ID`, `GOPAY_CLIENT_SECRET`, `GOPAY_SANDBOX`): firma klikne na Zaplatit → přesměrování na bránu → návrat na `/firma/predplatne`. GoPay posílá notifikaci `GET /api/v1/payments/webhook/gopay?id=…`; server stav vždy ověří dotazem na GoPay (shoda GoID a částky), takže podvržená notifikace nic nezmění. Po návratu z brány se stav navíc ověří hned. Adresa pro notifikace se skládá z `PUBLIC_API_URL` (výchozí `APP_URL`) – musí být veřejně dostupná přes HTTPS.
+- Napojení další brány: nová implementace `PaymentProvider` + přístupy v proměnných prostředí; notifikace na `POST /api/v1/payments/webhook/<id>` (bez CSRF, ověření podpisu v adaptéru, opakovaná notifikace nic nezmění).
 - Obnova: plánovač `RENEWAL_LEAD_DAYS` (výchozí 14) dní před koncem vystaví platbu u předplatných s `autoRenew` (jedna na období – unikátní index) a pošle šablonu `renewal_payment`. Úhrada obnovovací platby prodlouží předplatné do konce zaplaceného období.
 
 ## Vyčtení účtenek

@@ -60,10 +60,28 @@ companyBillingRouter.post('/subscription/payments/:id/checkout', requirePerm('se
   if (p.status !== 'unpaid') throw badRequest('NOT_PAYABLE', 'Platba není k úhradě');
   const provider = getProvider(p.method ?? '') ?? activeProvider();
   if (!provider.isConfigured()) throw new HttpError(503, 'PAYMENTS_NOT_CONFIGURED', 'Platby zatím nejsou nastaveny. Kontaktujte správce platformy.');
-  const checkout = await provider.checkout(p as PaymentWithId, req.tenant!);
+  let checkout;
+  try {
+    checkout = await provider.checkout(p as PaymentWithId, req.tenant!);
+  } catch (e) {
+    throw new HttpError(502, 'GATEWAY_FAILED', `Platební bránu se nepodařilo otevřít (${e instanceof Error ? e.message : 'chyba'}). Zkuste to prosím znovu.`);
+  }
+  if (checkout.kind === 'redirect' && checkout.providerRef) await col.payments().updateOne({ _id: p._id }, { $set: { providerRef: checkout.providerRef, method: provider.id } });
   await audit(req.actor!, 'payment.checkout', { tenantId: req.tenant!._id, target: String(p._id), detail: { provider: provider.id } });
   const qr = checkout.kind === 'bank_transfer' ? await QRCode.toDataURL(checkout.spayd, { margin: 1, width: 240, errorCorrectionLevel: 'M' }) : null;
   res.json({ checkout, qr });
+});
+
+/** Po návratu z brány: ověří stav přímo u brány (pro případ, že notifikace ještě nedorazila). */
+companyBillingRouter.post('/subscription/payments/:id/refresh', requirePerm('settings:view'), async (req, res) => {
+  const p = await req.scope!.findOne<Payment>('payments', { _id: oidParam(req.params.id as string) });
+  if (!p) throw notFound('Platba nenalezena');
+  if (p.status !== 'unpaid' || !p.providerRef) return res.json({ status: p.status });
+  const provider = getProvider(p.method ?? '');
+  if (!provider?.checkStatus) return res.json({ status: p.status });
+  const r = await provider.checkStatus(p.providerRef).catch(() => null);
+  if (r?.status === 'paid' && r.paymentId === String(p._id)) await settlePayment(p._id!, r.providerRef, r.amountCents);
+  res.json({ status: (await col.payments().findOne({ _id: p._id }))!.status });
 });
 
 /** SUPERADMIN: stav platební brány a ruční spuštění obnovy. */
@@ -88,7 +106,13 @@ export async function paymentWebhookHandler(req: Request, res: Response) {
   const provider = getProvider(req.params.provider as string);
   if (!provider?.parseWebhook) throw notFound('Neznámý poskytovatel plateb');
   const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from('');
-  const result = await provider.parseWebhook(raw, req.headers);
+  const query = Object.fromEntries(Object.entries(req.query).map(([k, v]) => [k, String(v)]));
+  let result;
+  try {
+    result = await provider.parseWebhook(raw, req.headers, query);
+  } catch {
+    throw new HttpError(502, 'GATEWAY_UNAVAILABLE', 'Stav platby nelze ověřit, zkuste to později');
+  }
   if (!result) {
     await recordEvent({ type: 'alert', message: `Neplatná notifikace platební brány ${provider.id}`, path: req.path });
     throw new HttpError(401, 'INVALID_SIGNATURE', 'Neplatný podpis notifikace');
@@ -97,7 +121,7 @@ export async function paymentWebhookHandler(req: Request, res: Response) {
   const payment = await col.payments().findOne({ _id: new ObjectId(result.paymentId) });
   if (!payment || (payment.method && payment.method !== provider.id)) throw notFound('Platba nenalezena');
   if (result.status === 'paid') {
-    const r = await settlePayment(payment._id, result.providerRef);
+    const r = await settlePayment(payment._id, result.providerRef, result.amountCents);
     await audit(systemActor, 'payment.webhook', { tenantId: payment.tenantId, target: result.paymentId, detail: { provider: provider.id, status: result.status, already: 'already' in r ? r.already : false } });
     return res.json({ ok: r.ok });
   }

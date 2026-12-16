@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Alert, Badge, DataTable, Loading, Modal, PageHead, Section, useToast } from '../../components/ui';
 import { api, errorText } from '../../lib/api';
 import { date, daysUntil, money } from '../../lib/format';
@@ -15,8 +16,18 @@ type Checkout =
   | { kind: 'bank_transfer'; iban: string; accountName: string; amount: number; variableSymbol: string; message: string; spayd: string };
 
 export function Subscription() {
-  const { data, error } = useApi<Res>('/company/subscription');
+  const { data, error, reload } = useApi<Res>('/company/subscription');
   const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const back = params.get('platba');
+  // Návrat z platební brány: ověříme stav u brány (notifikace může dorazit později).
+  useEffect(() => {
+    if (!back) return;
+    api.post<{ status: string }>(`/company/subscription/payments/${back}/refresh`)
+      .then((r) => { toast(r.status === 'paid' ? 'Platba přijata, předplatné je prodloužené. Děkujeme.' : 'Platba zatím nebyla dokončena. Pokud jste platili, stav se během chvíle aktualizuje.', r.status === 'paid' ? undefined : 'error'); void reload(); })
+      .catch(() => null)
+      .finally(() => setParams({}, { replace: true }));
+  }, [back]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pay, setPay] = useState<{ p: Pay; c: Checkout; qr: string | null } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const openPay = async (p: Pay) => {

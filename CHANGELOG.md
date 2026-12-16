@@ -12,6 +12,7 @@ Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), ve
 - **Vyčtení účtenky (sekce 9)**: po vyfocení účtenky se částka, datum, DPH, obchod, kategorie a popis vyplní samy (Claude, jen s `ANTHROPIC_API_KEY`). Hodnoty se na serveru vždy ověří a zaměstnanec je před odesláním zkontroluje. Bez klíče nebo bez signálu se vyplňuje ručně.
 - **Účetní exporty**: elektronická faktura ISDOC 6.0.2 u každé vystavené faktury a hromadný XML export vydaných faktur za období pro účetnictví POHODA.
 - **Platební brána jako oddělený adaptér**: rozhraní `PaymentProvider` (příprava platby, ověření notifikace) a registr poskytovatelů. Výchozí poskytovatel je bankovní převod s QR platbou (SPAYD) a jedinečným variabilním symbolem. Notifikace brány přicházejí na `/api/v1/payments/webhook/:poskytovatel` (ověření podpisu v adaptéru, idempotentní).
+- **GoPay**: platba předplatného kartou nebo bankovním tlačítkem přes bránu GoPay (sandbox i ostrý provoz). Notifikace se ověřují dotazem na GoPay včetně kontroly obchodníka a částky.
 - **Automatická obnova předplatného**: X dní před koncem (`RENEWAL_LEAD_DAYS`, výchozí 14) se u předplatných s automatickou obnovou vystaví platba za další období a firma dostane e-mail. Po úhradě (ručně nebo notifikací brány) se předplatné samo prodlouží. Firma vidí předplatné, platby a QR platbu v sekci **Předplatné**.
 - **Test aktualizací (QA 15)**: automatický test opakovaného zakládání indexů, doplnění chybějících indexů, starších dat bez nových polí a přihlášení firmy po aktualizaci.
 

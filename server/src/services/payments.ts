@@ -6,6 +6,7 @@ import { col } from '../db.js';
 import { audit, systemActor } from '../lib/audit.js';
 import { sendTemplate } from '../lib/mailer.js';
 import type { Payment, Subscription, Tenant } from '../types.js';
+import { gopayProvider } from './gopay.js';
 import { addDays, addMonths, fmtDate, fmtMoney, markPaymentPaid, tenantVars } from './tenantService.js';
 
 /**
@@ -20,7 +21,7 @@ import { addDays, addMonths, fmtDate, fmtMoney, markPaymentPaid, tenantVars } fr
 export type PaymentWithId = Payment & { _id: ObjectId };
 
 export type Checkout =
-  | { kind: 'redirect'; provider: string; url: string }
+  | { kind: 'redirect'; provider: string; url: string; providerRef?: string }
   | {
       kind: 'bank_transfer';
       provider: 'bank_transfer';
@@ -38,6 +39,8 @@ export interface WebhookResult {
   paymentId: string;
   status: 'paid' | 'failed' | 'pending';
   providerRef?: string;
+  /** Uhrazená částka v haléřích (kontrola proti platbě). */
+  amountCents?: number;
 }
 
 export interface PaymentProvider {
@@ -48,7 +51,9 @@ export interface PaymentProvider {
   /** Připraví úhradu – přesměrování na bránu nebo údaje k převodu. */
   checkout(payment: PaymentWithId, tenant: Tenant): Promise<Checkout>;
   /** Ověří podpis notifikace brány a vrátí výsledek. null = neplatná notifikace. */
-  parseWebhook?(rawBody: Buffer, headers: IncomingHttpHeaders): Promise<WebhookResult | null>;
+  parseWebhook?(rawBody: Buffer, headers: IncomingHttpHeaders, query: Record<string, string>): Promise<WebhookResult | null>;
+  /** Zjištění stavu platby přímo u brány (návrat zákazníka z brány). */
+  checkStatus?(providerRef: string): Promise<WebhookResult | null>;
 }
 
 // ---------------------------------------------------------------- bankovní převod
@@ -110,7 +115,7 @@ export const bankTransferProvider: PaymentProvider = {
 
 // ---------------------------------------------------------------- registr
 
-const providers = new Map<string, PaymentProvider>([[bankTransferProvider.id, bankTransferProvider]]);
+const providers = new Map<string, PaymentProvider>([[bankTransferProvider.id, bankTransferProvider], [gopayProvider.id, gopayProvider]]);
 
 /** Registrace dalšího poskytovatele (napojení konkrétní brány, testy). */
 export function registerProvider(p: PaymentProvider) {
@@ -154,9 +159,10 @@ export async function newVariableSymbol(now = new Date()) {
  * Označí platbu jako uhrazenou (z notifikace brány). Idempotentní – opakovaná
  * notifikace stejné platby nic nezmění. Obnovovací platba prodlouží předplatné.
  */
-export async function settlePayment(paymentId: ObjectId, providerRef?: string) {
+export async function settlePayment(paymentId: ObjectId, providerRef?: string, amountCents?: number) {
   const p = await col.payments().findOne({ _id: paymentId });
   if (!p) return { ok: false as const, reason: 'NOT_FOUND' };
+  if (amountCents != null && amountCents !== Math.round(p.amount * 100)) return { ok: false as const, reason: 'AMOUNT_MISMATCH' };
   if (p.status === 'paid') return { ok: true as const, already: true };
   if (p.status === 'cancelled') return { ok: false as const, reason: 'CANCELLED' };
   if (providerRef) await col.payments().updateOne({ _id: paymentId }, { $set: { providerRef } });

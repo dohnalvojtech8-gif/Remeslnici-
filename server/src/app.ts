@@ -50,6 +50,8 @@ export function createApp() {
   app.use(metricsMiddleware);
   // Notifikace platební brány: surové tělo kvůli ověření podpisu, bez CSRF hlavičky (ověřuje podpis).
   app.post('/api/v1/payments/webhook/:provider', express.raw({ type: '*/*', limit: '256kb' }), paymentWebhookHandler);
+  // GoPay posílá notifikaci jako GET s ?id=…
+  app.get('/api/v1/payments/webhook/:provider', paymentWebhookHandler);
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
 
