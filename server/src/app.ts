@@ -7,7 +7,7 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { metricsMiddleware, recordEvent } from './lib/metrics.js';
-import { getDb } from './db.js';
+import { getDb, isDbReady } from './db.js';
 import { HttpError } from './lib/errors.js';
 import { activationRouter } from './modules/activation.js';
 import { adminAuthRouter } from './modules/adminAuth.js';
@@ -76,6 +76,7 @@ export function createApp() {
   const v1 = express.Router();
   v1.use(apiLimiter);
   v1.get('/health', async (_req, res) => {
+    if (!isDbReady()) return res.json({ status: 'no_database', db: 'not_configured', version: appVersion() });
     let db = 'ok';
     try {
       await getDb().command({ ping: 1 });
@@ -83,6 +84,11 @@ export function createApp() {
       db = 'error';
     }
     res.status(db === 'ok' ? 200 : 503).json({ status: db === 'ok' ? 'ok' : 'degraded', db, version: appVersion() });
+  });
+
+  v1.use((_req, _res, next) => {
+    if (!isDbReady()) throw new HttpError(503, 'NO_DATABASE', 'Databáze zatím není připojená. Přihlášení a data budou fungovat po jejím nastavení.');
+    next();
   });
 
   // SUPERADMIN

@@ -6,14 +6,20 @@ import { recordDeployment } from './services/release.js';
 import { startScheduler, stopScheduler } from './services/scheduler.js';
 
 async function main() {
-  await connectDb(config.mongoUrl, config.mongoDb);
-  await ensureDefaultTemplates();
-  await recordDeployment().catch((e) => console.error('[deploy]', e));
+  // Bez nastavené databáze (produkce bez MONGO_URL) běží jen web s upozorněním – API vrací 503.
+  const dbConfigured = !config.isProd || !!process.env.MONGO_URL;
+  if (dbConfigured) {
+    await connectDb(config.mongoUrl, config.mongoDb);
+    await ensureDefaultTemplates();
+    await recordDeployment().catch((e) => console.error('[deploy]', e));
+  } else {
+    console.warn('[api] MONGO_URL není nastaveno – aplikace běží bez databáze (jen ukázka rozhraní).');
+  }
   const app = createApp();
   const server = app.listen(config.port, () => {
     console.log(`[api] Řemeslníci API běží na portu ${config.port} (mail: ${config.mail.transport})`);
   });
-  startScheduler(config.schedulerIntervalMs);
+  if (dbConfigured) startScheduler(config.schedulerIntervalMs);
   const shutdown = async () => {
     stopScheduler();
     server.close();

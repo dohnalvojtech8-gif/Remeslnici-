@@ -12,6 +12,10 @@ export async function connectDb(url: string, dbName: string): Promise<Db> {
   return db;
 }
 
+export function isDbReady() {
+  return db !== null;
+}
+
 export async function closeDb() {
   await client?.close();
   client = null;
