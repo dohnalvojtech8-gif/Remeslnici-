@@ -51,4 +51,19 @@ export const config = {
   /** Interval kontroly expirací a upomínek (ms). 0 = vypnuto. */
   schedulerIntervalMs: Number(env('SCHEDULER_INTERVAL_MS', isTest ? '0' : String(15 * 60 * 1000))),
   retentionDays: Number(env('RETENTION_DAYS', '90')),
+  storage: {
+    driver: env('STORAGE_DRIVER', 'local') as 'local' | 's3',
+    localDir: env('STORAGE_DIR', isTest ? `/tmp/remeslnici-test-${process.pid}` : './data/files'),
+    s3Bucket: process.env.S3_BUCKET ?? '',
+    s3Region: process.env.S3_REGION ?? 'eu-central-1',
+    s3Endpoint: process.env.S3_ENDPOINT ?? '',
+    s3AccessKey: process.env.S3_ACCESS_KEY ?? '',
+    s3SecretKey: process.env.S3_SECRET_KEY ?? '',
+    maxFileMb: Number(env('MAX_FILE_MB', '15')),
+  },
+  /** Volitelný klíč pro AI zpracování (přepis hlasu, čtení účtenek). Bez něj se použije ruční zadání. */
+  ai: {
+    anthropicKey: process.env.ANTHROPIC_API_KEY ?? '',
+    model: env('AI_MODEL', 'claude-sonnet-5-5'),
+  },
 };

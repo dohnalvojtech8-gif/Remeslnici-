@@ -9,7 +9,7 @@ import { checkCredentials, recordLoginSuccess } from '../lib/login.js';
 import { sendTemplate } from '../lib/mailer.js';
 import { parse, zEmail, zPassword } from '../lib/validate.js';
 import { createSession, destroySession, tenantBlockedMessage } from '../middleware/auth.js';
-import { effectivePermissions } from '../lib/permissions.js';
+import { effectivePermissions, requirePerm } from '../lib/permissions.js';
 import { companyConfig, navFor } from './companyTeam.js';
 import type { TenantUser } from '../types.js';
 
@@ -80,15 +80,16 @@ companyRouter.get('/me', async (req, res) => {
     config: companyConfig(req),
     subscription: sub ? { planCode: sub.planCode, expiresAt: sub.expiresAt, billingPeriod: sub.billingPeriod } : null,
     employeeAppUrl: config.employeeAppUrl,
+    unreadNotifications: await req.scope!.count('notifications', { userId: u._id, readAt: null }),
   });
 });
 
-companyRouter.get('/users', async (req, res) => {
+companyRouter.get('/users', requirePerm('employees:view'), async (req, res) => {
   const users = await req.scope!.find<TenantUser>('users', {}).project({ passwordHash: 0, failedLogins: 0, lockedUntil: 0 }).toArray();
   res.json({ items: users });
 });
 
-companyRouter.get('/users/:id', async (req, res) => {
+companyRouter.get('/users/:id', requirePerm('employees:view'), async (req, res) => {
   const { ObjectId } = await import('mongodb');
   const id = req.params.id as string;
   if (!ObjectId.isValid(id)) throw badRequest('INVALID_ID', 'Neplatné ID');

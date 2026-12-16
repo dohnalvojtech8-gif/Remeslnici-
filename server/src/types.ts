@@ -417,3 +417,104 @@ export interface CompanyConfig {
 export type Setting =
   | { _id: 'reminders'; offsets: number[]; enabled: boolean }
   | { _id: 'platform'; companyName: string };
+
+// ---------------------------------------------------------------- Etapa 3: stavby a plánování
+
+export type ProjectStatus = 'planned' | 'active' | 'completed' | 'cancelled';
+export type DeadlineState = 'neutral' | 'warning' | 'overdue' | 'done';
+
+export interface Project {
+  _id?: ObjectId;
+  tenantId: string;
+  name: string;
+  code?: string | null;
+  customer: { name: string; contact?: string | null; phone?: string | null; email?: string | null };
+  address: string;
+  gps?: { lat: number; lng: number } | null;
+  startDate?: Date | null;
+  dueDate?: Date | null;
+  description?: string | null;
+  budget?: number | null;
+  conditions?: string | null;
+  requirements?: string | null;
+  requiredMaterials: { name: string; qty: number; unit: string }[];
+  managerId?: ObjectId | null;
+  status: ProjectStatus;
+  completedAt?: Date | null;
+  completedBy?: string | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProjectAssignment {
+  _id?: ObjectId;
+  tenantId: string;
+  projectId: ObjectId;
+  userId: ObjectId;
+  from: Date;
+  to: Date;
+  note?: string | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Task {
+  _id?: ObjectId;
+  tenantId: string;
+  projectId: ObjectId;
+  title: string;
+  description?: string | null;
+  assigneeId?: ObjectId | null;
+  dueDate?: Date | null;
+  priority: 'low' | 'normal' | 'high';
+  status: 'open' | 'in_progress' | 'done';
+  doneAt?: Date | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type LeaveType = 'vacation' | 'sick' | 'doctor' | 'unpaid' | 'other';
+export interface Leave {
+  _id?: ObjectId;
+  tenantId: string;
+  userId: ObjectId;
+  type: LeaveType;
+  from: Date;
+  to: Date;
+  note?: string | null;
+  status: 'requested' | 'approved' | 'rejected';
+  decidedBy?: string | null;
+  decidedAt?: Date | null;
+  createdBy: string;
+  createdAt: Date;
+}
+
+export interface Notification {
+  _id?: ObjectId;
+  tenantId: string;
+  userId: ObjectId;
+  kind: string;
+  title: string;
+  message: string;
+  link?: string | null;
+  readAt?: Date | null;
+  createdAt: Date;
+}
+
+export type FileLinkKind = 'project' | 'expense' | 'voice' | 'worklog' | 'ticket';
+export interface StoredFile {
+  _id?: ObjectId;
+  tenantId: string;
+  key: string;
+  name: string;
+  contentType: string;
+  size: number;
+  category: 'photo' | 'document' | 'receipt' | 'audio' | 'attachment';
+  link: { kind: FileLinkKind; id: ObjectId };
+  uploadedBy: ObjectId;
+  createdAt: Date;
+  deletedAt?: Date | null;
+}

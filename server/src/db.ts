@@ -43,7 +43,7 @@ export const col = {
   auditLogs: () => getDb().collection<T.AuditLog>('auditLogs'),
   passwordResets: () => getDb().collection<T.PasswordReset>('passwordResets'),
   settings: () => getDb().collection<T.Setting>('settings'),
-  projects: () => getDb().collection<Document & { tenantId: string }>('projects'),
+  projects: () => getDb().collection<T.Project>('projects'),
   roles: () => getDb().collection<T.Role>('roles'),
   invitations: () => getDb().collection<T.Invitation>('invitations'),
 };
@@ -52,8 +52,12 @@ export const col = {
  * Kolekce obsahující zákaznická (firemní) data. Každý dokument MUSÍ nést tenantId.
  * Přístup z firemního kontextu je možný výhradně přes `tenantScope()`.
  */
-export const TENANT_COLLECTIONS = ['users', 'subscriptions', 'payments', 'projects', 'roles', 'invitations'] as const;
-type TenantCollectionName = (typeof TENANT_COLLECTIONS)[number];
+export const TENANT_COLLECTIONS = [
+  'users', 'subscriptions', 'payments', 'roles', 'invitations',
+  'files', 'projects', 'projectAssignments', 'tasks', 'leaves', 'notifications', 'documents',
+  'attendance', 'workLogs', 'voiceEntries', 'materials', 'materialMovements', 'expenses', 'invoices', 'syncOps',
+] as const;
+export type TenantCollectionName = (typeof TENANT_COLLECTIONS)[number];
 
 /**
  * Serverově vynucená izolace dat: všechny dotazy i zápisy dostanou tenantId
@@ -73,6 +77,18 @@ export function tenantScope(tenantId: string) {
     },
     findOne<D extends Document>(name: TenantCollectionName, filter?: Filter<D>) {
       return c<D>(name).findOne(scopeFilter(filter));
+    },
+    aggregate<R extends Document>(name: TenantCollectionName, pipeline: Document[]) {
+      // První fáze je vždy omezení na tenanta.
+      return getDb().collection(name).aggregate<R>([{ $match: { tenantId } }, ...pipeline]);
+    },
+    async updateMany<D extends Document>(name: TenantCollectionName, filter: Filter<D>, update: Document) {
+      const set = (update.$set ?? {}) as Record<string, unknown>;
+      if ('tenantId' in set) throw new Error('tenantId nelze měnit');
+      return c<D>(name).updateMany(scopeFilter(filter), update);
+    },
+    async deleteOne<D extends Document>(name: TenantCollectionName, filter: Filter<D>) {
+      return c<D>(name).deleteOne(scopeFilter(filter));
     },
     count<D extends Document>(name: TenantCollectionName, filter?: Filter<D>) {
       return c<D>(name).countDocuments(scopeFilter(filter));
@@ -123,6 +139,22 @@ async function ensureIndexes(d: Db) {
     d.collection('passwordResets').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 86400 }),
     d.collection('projects').createIndex({ tenantId: 1 }),
     d.collection('roles').createIndex({ tenantId: 1, key: 1 }, { unique: true }),
+    d.collection('files').createIndex({ tenantId: 1, 'link.kind': 1, 'link.id': 1 }),
+    d.collection('projects').createIndex({ tenantId: 1, status: 1, dueDate: 1 }),
+    d.collection('projectAssignments').createIndex({ tenantId: 1, userId: 1, from: 1 }),
+    d.collection('projectAssignments').createIndex({ tenantId: 1, projectId: 1 }),
+    d.collection('tasks').createIndex({ tenantId: 1, projectId: 1, status: 1 }),
+    d.collection('leaves').createIndex({ tenantId: 1, userId: 1, from: 1 }),
+    d.collection('notifications').createIndex({ tenantId: 1, userId: 1, createdAt: -1 }),
+    d.collection('documents').createIndex({ tenantId: 1, projectId: 1 }),
+    d.collection('attendance').createIndex({ tenantId: 1, userId: 1, start: -1 }),
+    d.collection('workLogs').createIndex({ tenantId: 1, projectId: 1, date: -1 }),
+    d.collection('materials').createIndex({ tenantId: 1, name: 1 }),
+    d.collection('materialMovements').createIndex({ tenantId: 1, projectId: 1, date: -1 }),
+    d.collection('materialMovements').createIndex({ tenantId: 1, clientId: 1 }, { unique: true, partialFilterExpression: { clientId: { $type: 'string' } } }),
+    d.collection('expenses').createIndex({ tenantId: 1, status: 1, date: -1 }),
+    d.collection('invoices').createIndex({ tenantId: 1, number: 1 }, { unique: true }),
+    d.collection('syncOps').createIndex({ tenantId: 1, clientId: 1 }, { unique: true }),
     d.collection('invitations').createIndex({ tokenHash: 1 }, { unique: true }),
     d.collection('invitations').createIndex({ tenantId: 1, userId: 1 }),
   ]);

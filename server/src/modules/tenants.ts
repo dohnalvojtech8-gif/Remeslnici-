@@ -156,7 +156,7 @@ tenantsRouter.get('/:id', async (req, res) => {
     col.subscriptions().findOne({ tenantId: tenant._id }).then((s) => (s ? col.plans().findOne({ _id: s.planId }) : null)),
     col.users().countDocuments({ tenantId: tenant._id, active: true }),
     col.users().findOne({ tenantId: tenant._id, role: 'owner' }, { projection: { passwordHash: 0 } }),
-    col.projects().countDocuments({ tenantId: tenant._id, status: { $ne: 'closed' } }),
+    col.projects().countDocuments({ tenantId: tenant._id, status: { $in: ['planned', 'active'] } }),
     col.loginEvents().find({ tenantId: tenant._id, success: true }).sort({ at: -1 }).limit(1).next(),
     col.payments().countDocuments({ tenantId: tenant._id, status: 'unpaid' }),
   ]);
