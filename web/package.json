@@ -20,6 +20,7 @@
     "@fontsource/archivo": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/manrope": "^5.3.2",
+    "@fontsource/nunito": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7"

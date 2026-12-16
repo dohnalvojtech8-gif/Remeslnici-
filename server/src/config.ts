@@ -1,4 +1,15 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+
+// Volitelný soubor .env (v aktuální složce nebo o úroveň výš) – proměnné prostředí mají přednost.
+if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
+  for (const f of ['.env', '../.env']) {
+    if (fs.existsSync(f)) {
+      try { process.loadEnvFile(f); } catch { /* neplatný .env ignorujeme */ }
+      break;
+    }
+  }
+}
 
 function env(name: string, fallback?: string): string {
   const v = process.env[name];

@@ -2,7 +2,25 @@
 
 Multi-tenant SaaS: jeden centrální **SUPERADMIN**, jeden backend a oddělená firemní prostředí (tenanti) provozovaná z jednoho zdrojového kódu.
 
-**Stav:** Etapa 1 – CORE (SUPERADMIN, přihlášení, tenanti, licence, aktivace, předplatná, individuální ceny, e-mailové šablony, hromadné e-maily, QR kódy). Podrobnosti v [CHANGELOG.md](CHANGELOG.md) a [docs/architektura.md](docs/architektura.md).
+**Stav:** verze 0.7.0 – SUPERADMIN, firemní systém, stavby a plánování, docházka a provoz, zaměstnanecká PWA, finance, podpora, monitoring, zálohy, integrace a platby. Vzhled „Přátelská dílna“. Podrobnosti v [CHANGELOG.md](CHANGELOG.md), [docs/architektura.md](docs/architektura.md) a [docs/provoz.md](docs/provoz.md).
+
+## Rychlý start (z GitHubu)
+
+```bash
+git clone https://github.com/dohnalvojtech8-gif/Remeslnici-.git && cd Remeslnici-
+npm ci
+# volitelně soubor .env s MONGO_URL=… (výchozí mongodb://127.0.0.1:27017); vzor produkčního nastavení je v .env.example
+npm run build
+# první administrátor
+SUPERADMIN_PASSWORD='silne-heslo-123' npm run create-superadmin -- --email vy@firma.cz --name "Jméno Příjmení"
+NODE_ENV=production MAIL_TRANSPORT=log COOKIE_SECURE=false \
+  TOKEN_PEPPER=<32+ znaků, uložte si> ENCRYPTION_KEY=<32+ znaků, uložte si> npm start
+```
+
+Aplikace poběží na `http://localhost:4000`: Superadmin `/admin`, firemní prostředí `/firma`, zaměstnanecká aplikace `/app`. Potřebujete Node.js 20+ a MongoDB 6+ (lokálně nebo MongoDB Atlas).
+
+### Nasazení na Render
+V repozitáři je `render.yaml` (Blueprint): Render → New → Blueprint → vyberte repozitář. Doplňte `MONGO_URL` (např. MongoDB Atlas), `APP_URL` a `EMPLOYEE_APP_URL` (`https://<vaše-služba>.onrender.com` a `…/app`). `TOKEN_PEPPER` a `ENCRYPTION_KEY` se vygenerují samy – zálohujte je. Po nasazení založte administrátora v Render Shell: `SUPERADMIN_PASSWORD=… npm run create-superadmin -- --email … --name "…"`.
 
 ## Struktura
 

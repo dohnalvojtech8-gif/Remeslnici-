@@ -1,0 +1,39 @@
+# Nasazení na Render (Blueprint). MongoDB není součástí – použijte např. MongoDB Atlas
+# a vložte connection string do MONGO_URL v nastavení služby.
+services:
+  - type: web
+    name: remeslnici
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGO_URL
+        sync: false
+      - key: MONGO_DB
+        value: remeslnici
+      - key: APP_URL
+        sync: false
+      - key: EMPLOYEE_APP_URL
+        sync: false
+      - key: TOKEN_PEPPER
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: MAIL_TRANSPORT
+        value: log
+      - key: STORAGE_DIR
+        value: /var/data/files
+    disk:
+      name: files
+      mountPath: /var/data
+      sizeGB: 1

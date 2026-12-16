@@ -3,13 +3,20 @@
   "private": true,
   "version": "0.7.0",
   "description": "Multi-tenant SaaS platforma pro řemeslníky a stavební firmy",
-  "workspaces": ["server", "web"],
+  "workspaces": [
+    "server",
+    "web"
+  ],
   "scripts": {
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
     "build": "npm run build -w server && npm run build -w web",
     "test": "npm test -w server",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w web"
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "start": "node server/dist/index.js",
+    "create-superadmin": "node server/dist/cli/createSuperadmin.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
